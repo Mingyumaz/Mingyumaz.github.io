@@ -9,13 +9,22 @@ The P4sim project site is a hand-written static sub-site of this Hexo blog. This
 | Source | [`source/p4sim/`](../source/p4sim/) in this repository |
 | Generator | Hexo 8.1.2 with the Fluid theme; `source/p4sim/**` is copied as is (`skip_render`) |
 | Publishing | [`.github/workflows/pages.yml`](../.github/workflows/pages.yml), on every push to `main` |
-| Project | [HapCommSys/p4sim](https://github.com/HapCommSys/p4sim); overview and roadmap last checked against release v2.1.0 (`b071e13`, also `main` on 2026-11-28) |
+| Project | [RoboNets-Dresden/p4sim](https://github.com/RoboNets-Dresden/p4sim); overview and roadmap last checked against release v2.1.0 (`b071e13`, also `main` on 2026-11-28) |
 
 ## Change log
 
+### 2026-12-02 · New repository address
+
+P4sim moved from `HapCommSys/p4sim` to [RoboNets-Dresden/p4sim](https://github.com/RoboNets-Dresden/p4sim) on 2026-12-02 (p4sim pull request #131). GitHub redirects the old links, but the pages now name the new address, so that clones, issues and pull requests go straight there.
+
+- 72 links on the three pages now point to `RoboNets-Dresden/p4sim`: 48 on the overview, 9 on Inside the switch and 15 on the roadmap. They cover the GitHub buttons, the clone commands, the files on `main`, the releases and compare views, the issues, the pull requests and the license. The 3 links in this file changed too.
+- The footer of the three pages reads "Developed at RoboNets-Dresden, TU Dresden" and links to the new organization (before: HapCommSys).
+- Unchanged: the 3 links to `HapCommSys/p4sim-artifact-icns3`, because that repository has not moved.
+- The content is unchanged; the pages still describe release v2.1.0.
+
 ### 2026-11-28 · P4sim 2.1
 
-Brings the overview and the roadmap up to [release v2.1.0](https://github.com/HapCommSys/p4sim/releases/tag/v2.1.0) (published 2026-11-28, tag on `b071e13`). `main` had nothing after the tag. The release notes, the README, `doc/examples.md`, `test/Readme.md` and `doc/TODO.md` of the tag are the sources.
+Brings the overview and the roadmap up to [release v2.1.0](https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.1.0) (published 2026-11-28, tag on `b071e13`). `main` had nothing after the tag. The release notes, the README, `doc/examples.md`, `test/Readme.md` and `doc/TODO.md` of the tag are the sources.
 
 - Overview:
   - hero facts: ns-3.39 to 3.49 (without "(main)": v2.1.0 supports both), release v2.1.0;
@@ -46,7 +55,7 @@ Redraws the queue parts of `/p4sim/inside/` for the event-driven egress of P4sim
 
 ### 2026-11-26 · P4sim 2.0
 
-Brings the overview and the roadmap up to [release v2.0.0](https://github.com/HapCommSys/p4sim/releases/tag/v2.0.0) (2026-11-20) and to `main` at `488dd6b`. The site describes `main`, which is what `git clone` gives; the roadmap says what is released and what is only on `main`.
+Brings the overview and the roadmap up to [release v2.0.0](https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.0.0) (2026-11-20) and to `main` at `488dd6b`. The site describes `main`, which is what `git clone` gives; the roadmap says what is released and what is only on `main`.
 
 - Overview:
   - hero facts: ns-3.39 to 3.49 (main), release v2.0.0;

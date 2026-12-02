@@ -39,7 +39,7 @@
       <a href="../#papers">Publications</a>
     </nav>
     <div class="topbar-actions">
-      <a class="icon-btn" href="https://github.com/HapCommSys/p4sim" aria-label="P4sim on GitHub" title="P4sim on GitHub">
+      <a class="icon-btn" href="https://github.com/RoboNets-Dresden/p4sim" aria-label="P4sim on GitHub" title="P4sim on GitHub">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
       </a>
       <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
@@ -56,7 +56,7 @@
   <div class="wrap narrow">
     <p class="eyebrow">Roadmap</p>
     <h1>Where P4sim is heading</h1>
-    <p class="lead">P4sim grows release by release. Each release below lists its main features; the <a href="https://github.com/HapCommSys/p4sim/issues">issues</a> and <a href="https://github.com/HapCommSys/p4sim/pulls?q=is%3Apr">pull requests</a> on GitHub have the details.</p>
+    <p class="lead">P4sim grows release by release. Each release below lists its main features; the <a href="https://github.com/RoboNets-Dresden/p4sim/issues">issues</a> and <a href="https://github.com/RoboNets-Dresden/p4sim/pulls?q=is%3Apr">pull requests</a> on GitHub have the details.</p>
     <ul class="legend" aria-label="Status legend">
       <li><span class="status st-done">Released</span></li>
       <li><span class="status st-progress">In progress</span></li>
@@ -86,7 +86,7 @@
             <li>Described in the ICNS3 2025 paper, with a reproducibility artifact.</li>
             <li>The 1.x line stays in the branch <code>main-deprecated</code>, which gets no more changes.</li>
           </ul>
-          <p class="release-links"><a href="https://github.com/HapCommSys/p4sim/releases/tag/v1.0.0">Release v1.0.0</a> · <a href="https://github.com/HapCommSys/p4sim-artifact-icns3">Artifact</a></p>
+          <p class="release-links"><a href="https://github.com/RoboNets-Dresden/p4sim/releases/tag/v1.0.0">Release v1.0.0</a> · <a href="https://github.com/HapCommSys/p4sim-artifact-icns3">Artifact</a></p>
         </article>
       </li>
 
@@ -108,7 +108,7 @@
             <li><strong>Tests:</strong> 18 test suites (1.0 had 6), packet tests in the style of p4c's STF, and 23 examples that run as tests.</li>
             <li><strong>Breaking changes:</strong> <code>SwitchRate</code> defaults to 0 (no limit) instead of 1000 packets per second, so throughput and delay differ from 1.x; <code>ChannelType</code> and <code>EnableTracing</code> have no effect; the waf build is gone.</li>
           </ul>
-          <p class="release-links"><a href="https://github.com/HapCommSys/p4sim/releases/tag/v2.0.0">Release v2.0.0</a> · <a href="https://github.com/HapCommSys/p4sim/compare/v1.0.0...v2.0.0">Changes since v1.0.0</a></p>
+          <p class="release-links"><a href="https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.0.0">Release v2.0.0</a> · <a href="https://github.com/RoboNets-Dresden/p4sim/compare/v1.0.0...v2.0.0">Changes since v1.0.0</a></p>
         </article>
       </li>
 
@@ -134,7 +134,7 @@
             <li><strong>Documentation and license:</strong> a new architecture figure in the README, which draw.io edits. P4sim's own code is Apache-2.0; files derived from <span class="nw">ns-3</span> and other GPL code stay GPL-2.0-only.</li>
             <li><strong>Changed interface:</strong> the runtime calls of <code>P4CoreV1model</code> moved to <code>P4RuntimeApi</code>, with the same names and arguments. Simulations that use <code>P4Controller</code>, the helpers or flow-table files need no change. Results can differ from 2.0 where 2.0 was wrong or not reproducible: the ingress port of hosts on switched-Ethernet ports, meter colors and random numbers.</li>
           </ul>
-          <p class="release-links"><a href="https://github.com/HapCommSys/p4sim/releases/tag/v2.1.0">Release v2.1.0</a> · <a href="https://github.com/HapCommSys/p4sim/compare/v2.0.0...v2.1.0">Changes since v2.0.0</a></p>
+          <p class="release-links"><a href="https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.1.0">Release v2.1.0</a> · <a href="https://github.com/RoboNets-Dresden/p4sim/compare/v2.0.0...v2.1.0">Changes since v2.0.0</a></p>
         </article>
       </li>
 
@@ -153,7 +153,7 @@
             <li><strong><code>cut-through-reference</code>:</strong> a cut-through switch without buffers, which starts to send a frame before its last bit has arrived.</li>
             <li><strong>Learning tables</strong> filled from the program's digests, with a capacity, replacement of the oldest entry and aging, learned in the data plane or through the control plane with a delay.</li>
           </ul>
-          <p class="release-links"><a href="https://github.com/HapCommSys/p4sim/pull/114">Pull request #114</a> · <a href="https://github.com/HapCommSys/p4sim/compare/v2.1.0...main">Changes on main since v2.1.0</a></p>
+          <p class="release-links"><a href="https://github.com/RoboNets-Dresden/p4sim/pull/114">Pull request #114</a> · <a href="https://github.com/RoboNets-Dresden/p4sim/compare/v2.1.0...main">Changes on main since v2.1.0</a></p>
         </article>
       </li>
 
@@ -186,7 +186,7 @@
             <li>PSA <code>DirectCounter</code> and <code>DirectMeter</code>, and a <code>Counter</code> in PNA programs, once p4c compiles them for BMv2.</li>
             <li>A drop port that can be set, and a mirroring session with both a port and a multicast group.</li>
           </ul>
-          <p class="release-links"><a href="https://github.com/HapCommSys/p4sim/blob/main/doc/TODO.md">Open items in doc/TODO.md</a></p>
+          <p class="release-links"><a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/TODO.md">Open items in doc/TODO.md</a></p>
         </article>
       </li>
 
@@ -196,8 +196,8 @@
       <h3>Need a feature?</h3>
       <p>Plans change with what users need. Tell us in an issue, or send a pull request.</p>
       <div class="cta cta-tight">
-        <a class="btn btn-small btn-primary" href="https://github.com/HapCommSys/p4sim/issues/new">Suggest a feature</a>
-        <a class="btn btn-small" href="https://github.com/HapCommSys/p4sim/releases">All releases</a>
+        <a class="btn btn-small btn-primary" href="https://github.com/RoboNets-Dresden/p4sim/issues/new">Suggest a feature</a>
+        <a class="btn btn-small" href="https://github.com/RoboNets-Dresden/p4sim/releases">All releases</a>
       </div>
     </aside>
   </div>
@@ -207,7 +207,7 @@
 
 <footer class="footer">
   <div class="wrap footer-inner">
-    <p>P4sim is open source under the <a href="https://github.com/HapCommSys/p4sim/blob/main/LICENSE">Apache License 2.0</a>; some files are under <a href="https://github.com/HapCommSys/p4sim#license">GPL-2.0-only</a>. Developed at <a href="https://github.com/HapCommSys">HapCommSys</a>, TU Dresden.</p>
+    <p>P4sim is open source under the <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/LICENSE">Apache License 2.0</a>; some files are under <a href="https://github.com/RoboNets-Dresden/p4sim#license">GPL-2.0-only</a>. Developed at <a href="https://github.com/RoboNets-Dresden">RoboNets-Dresden</a>, TU Dresden.</p>
     <p><a href="../">P4sim overview</a> · <a href="/">Mingyu Ma's homepage</a></p>
   </div>
 </footer>
