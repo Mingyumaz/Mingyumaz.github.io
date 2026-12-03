@@ -170,7 +170,7 @@
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">02</span>The control plane fills the tables</button>
-          <p>Rules arrive through the control-plane interface: runtime CLI commands over Thrift at start-up, or <code>P4Controller</code> calls during the run. Here a rule sends 10.1.1.2 to port 3.</p>
+          <p>Rules arrive through the control-plane interface: the commands of the flow-table file at start-up, which the switch runs as the runtime CLI would, or <code>P4Controller</code> calls during the run. Here a rule sends 10.1.1.2 to port 3.</p>
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">03</span>A packet arrives on port 0</button>
@@ -374,7 +374,7 @@
   <div class="wrap">
     <p class="eyebrow">Chapter 3 · Queues and scheduling</p>
     <h2>Which packet leaves next?</h2>
-    <p class="section-lead">A closer look at the output queues of a port: eight priority queues, a port that takes its next packet when it is free, per-queue rate limits, full queues, and the input buffer before the pipeline. Below the walkthrough, a live model lets you try it.</p>
+    <p class="section-lead">A closer look at the output queues of a port: eight priority queues, a port that takes its next packet when it is free, per-queue rate limits, full queues, and the input buffer before the pipeline. These are the default; since 2.2, <code>QueueScheduler</code> can put a PIFO or a PIFO tree in their place, ordered by ranks that the P4 program computes (<a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/switch.md#queue-schedulers">queue schedulers</a>). Below the walkthrough, a live model lets you try it.</p>
 
     <div class="player" data-player="queues">
       <div class="player-stage">
@@ -513,7 +513,7 @@
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">02</span>Eight queues per port</button>
-          <p>Every egress port has eight output queues, and priority <em>p</em> goes to queue <em>p</em>. On the way in, the switch writes <code>enq_timestamp</code> and <code>enq_qdepth</code> into the packet's metadata. Host 0's link runs at 1&#8239;Gbps and port 1's at 100&#8239;Mbps, so packets arrive up to ten times faster than port 1 can send them, and the queues fill.</p>
+          <p>By default every egress port has eight output queues, and priority <em>p</em> goes to queue <em>p</em>. On the way in, the switch writes <code>enq_timestamp</code> and <code>enq_qdepth</code> into the packet's metadata. Host 0's link runs at 1&#8239;Gbps and port 1's at 100&#8239;Mbps, so packets arrive up to ten times faster than port 1 can send them, and the queues fill.</p>
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">03</span>The port takes the next packet</button>
