@@ -116,7 +116,7 @@ Brings the overview and the roadmap up to [release v2.0.0](https://github.com/Ro
 
 [PR #1](https://github.com/Mingyumaz/Mingyumaz.github.io/pull/1), commits `f094478`, `d623823` and `1d67d4f`.
 
-- The Hexo source moved from `Mingyumaz/Hexo-Blog` into this repository, keeping its history. The generated files that used to be pushed here were removed.
+- The Hexo source moved from `Mingyumaz/Hexo-Blog` into this repository, keeping its history. The generated files that used to be pushed here were removed. `Mingyumaz/Hexo-Blog` was deleted on 2026-12-03: its whole history, up to `8d98418`, is in this repository's `main`, and GitHub can restore the repository for 90 days after the deletion.
 - The site is now built and deployed by `pages.yml`: Node 24, `npm ci`, `npx hexo generate`, then `upload-pages-artifact` and `deploy-pages`. It needs no personal access token. Repository setting: Settings → Pages → Source = **GitHub Actions**.
 - Hexo 8.1.1 → 8.1.2 (Dependabot, `8d98418`).
 
@@ -371,7 +371,7 @@ Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapter
 
 ## Open items
 
-- **Old blog repository**: archive `Mingyumaz/Hexo-Blog`, delete its `GH_TOKEN` and `GH_USERNAME` secrets, and revoke that personal access token. It is no longer used.
+- **Old personal access token**: revoke the expired token that `Mingyumaz/Hexo-Blog` used to deploy (GitHub → Settings → Developer settings → Personal access tokens). The repository was deleted on 2026-12-03, and its `GH_TOKEN` and `GH_USERNAME` secrets with it.
 - **Optional**: a short explainer video built from the animations (deferred).
 - **Questions for the P4sim code** (found while writing the page; they are not website bugs):
   - The `utils/p4-queue.h` comment says priority 0 is the highest, but the code serves 7 first.
