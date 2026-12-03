@@ -9,9 +9,27 @@ The P4sim project site is a hand-written static sub-site of this Hexo blog. This
 | Source | [`source/p4sim/`](../source/p4sim/) in this repository |
 | Generator | Hexo 8.1.2 with the Fluid theme; `source/p4sim/**` is copied as is (`skip_render`) |
 | Publishing | [`.github/workflows/pages.yml`](../.github/workflows/pages.yml), on every push to `main` |
-| Project | [RoboNets-Dresden/p4sim](https://github.com/RoboNets-Dresden/p4sim); overview and roadmap last checked against release v2.1.0 (`b071e13`, also `main` on 2026-11-28) |
+| Project | [RoboNets-Dresden/p4sim](https://github.com/RoboNets-Dresden/p4sim); overview and roadmap last checked against release v2.2.0 (`e128901`, also `main` on 2026-12-03) |
 
 ## Change log
+
+### 2026-12-03 · P4sim 2.2
+
+Brings the three pages up to [release v2.2.0](https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.2.0) (published 2026-12-03, tag on `e128901`, also `main`). The release notes and the README, `doc/examples.md`, `test/Readme.md`, `doc/TODO.md`, `doc/performance.md`, `doc/latency-model.md` and `doc/switch.md` of the tag are the sources. p4sim has no open pull request, so the roadmap has no "Next" card.
+
+- Overview:
+  - hero: release v2.2.0;
+  - features: three new cards, "Programmable scheduling" (`QueueScheduler`, PIFOs, PIFO trees, CoDel and RED), "Latency of real targets" (target profiles, learning tables) and "Built for scale" (flow tables in the process, the BMv2 log patch, `doc/performance.md`), so the grid has nine cards; "Runtime control" names `StartThriftServer`;
+  - how it works: the output queues can be a PIFO; the switch runs the flow-table file in the process, and only a file with a command that only the CLI knows goes to the CLI;
+  - attribute table: new `FlowTableLoader`, `StartThriftServer`, `QueueScheduler`, `TargetProfile` and the learning-table attributes; `FlowTablePath`, `QueueBufferSize` and `ThriftPort` follow the README;
+  - examples: 40; a new filter "Scheduling & AQM" holds `p4-codel`, `p4-red` and the five `p4-pifo-*` examples; `p4-benchmark` is under "Topologies";
+  - testing: 24 suites with 271 cases; new groups "Queue schedulers" (`p4-queue-scheduler`) and "Target profiles" (`p4-latency`), and `p4-flow-table-loader` under "Switch set-up"; scope: cut-through only with `cut-through-reference`, the `tofino-like` profile, schedulers only on V1model and PSA, about 330 switches per 1024 file descriptors; the "in review" link is gone;
+  - roadmap cards: v2.1, v2.2, Later, Ideas; v2.0 is on the roadmap page only.
+- Roadmap: a v2.2 card from the release notes (highlights, fixes, changed behaviour). The "Next" card (pull request #114) is gone: target profiles shipped in 2.2, and nothing is in progress, so the legend has no "In progress" either. "Later" gains the queue-scheduler follow-ups and the speed items of `doc/TODO.md`, and loses "an optimised build" (`doc/performance.md`: BMv2 is already built with `-O2`). "Ideas" gains target profiles beyond the two that ship, and a `P4QueueDisc`.
+- Inside the switch: chapter 1 says that the switch runs the flow-table file itself; chapter 3 says that the eight priority queues are the default and links to the queue schedulers. The animations are unchanged.
+- `style.css`: the colour stops of the roadmap's timeline move to 78 / 82 %: green beside the released cards (the v2.2 card ends at 80 % of the line at 1280 px and at 83 % at 375 px), violet at Later (its dot at 81 and 84 %), then grey towards Ideas (92 and 93 %). Move them again when a release is added.
+- Unchanged, as `git diff v2.1.0 v2.2.0` shows: the architecture figure, the files shown in the code tabs, and the examples of 2.1 with their descriptions.
+- Open items: three questions for the P4sim code are answered and removed: the default scheduler counts the drops at a full queue (`GetDrops()`), `p4-firewall` loads `firewall.json`, and `doc/p4sim.rst` cites the right authors.
 
 ### 2026-12-02 · New repository address
 
@@ -98,7 +116,7 @@ Brings the overview and the roadmap up to [release v2.0.0](https://github.com/Ro
 
 [PR #1](https://github.com/Mingyumaz/Mingyumaz.github.io/pull/1), commits `f094478`, `d623823` and `1d67d4f`.
 
-- The Hexo source moved from `Mingyumaz/Hexo-Blog` into this repository, keeping its history. The generated files that used to be pushed here were removed.
+- The Hexo source moved from `Mingyumaz/Hexo-Blog` into this repository, keeping its history. The generated files that used to be pushed here were removed. `Mingyumaz/Hexo-Blog` was deleted on 2026-12-03: its whole history, up to `8d98418`, is in this repository's `main`, and GitHub can restore the repository for 90 days after the deletion.
 - The site is now built and deployed by `pages.yml`: Node 24, `npm ci`, `npx hexo generate`, then `upload-pages-artifact` and `deploy-pages`. It needs no personal access token. Repository setting: Settings → Pages → Source = **GitHub Actions**.
 - Hexo 8.1.1 → 8.1.2 (Dependabot, `8d98418`).
 
@@ -311,28 +329,35 @@ Expected results of the presets, useful as a regression check after edits. Measu
 
 The pages state these facts. When P4sim changes, check them and update the pages and this list.
 
-Overview and roadmap (checked against v2.1.0, `b071e13`):
+Overview and roadmap (checked against v2.2.0, `e128901`):
 
 | Fact on the site | Source in p4sim |
 |---|---|
-| Latest release v2.1.0; its highlights, fixes, changed interface; 21 suites with 167 cases (2.0: 18 with 113), 32 examples (2.0: 23); 154 of p4c's 221 BMv2 STF programs match BMv2 | GitHub release v2.1.0 (published 2026-11-28) |
+| Latest release v2.2.0; its highlights, fixes, changed behaviour; 24 suites with 271 cases (2.1: 21 with 167), 40 examples (2.1: 32) | GitHub release v2.2.0 (published 2026-12-03) |
+| Release v2.1.0 and its highlights, fixes, changed interface; 154 of p4c's 221 BMv2 STF programs match BMv2 | GitHub release v2.1.0 (published 2026-11-28) |
 | Release v2.0.0 and its highlights, breaking changes, 18 suites (1.0: 6), 23 examples | GitHub release v2.0.0 |
-| ns-3.39 to ns-3.49, tested with ns-3.39 and ns-3.49 and BMv2 1.15.8; CI tests both | `README.md` (Installation), release v2.1.0 |
+| ns-3.39 to ns-3.49, tested with ns-3.39 and ns-3.49 and BMv2 1.15.8; CI tests both | `README.md` (Installation), release v2.2.0 |
 | Installation: `install.sh` (about 6 minutes on 16 cores), Docker, step by step, VM; no `P4SIM_DIR` | `README.md`, `doc/installation.md` |
 | Two kinds of port: switched-Ethernet ports recommended and closer to a real port; bridge ports connect most easily to other ns-3 modules | `README.md` (Architectural Overview, Switch ports) |
 | Architecture figure: `assets/p4sim-architecture.drawio.svg` is a byte-for-byte copy of P4sim's; the PNG is its draw.io export (`draw.io --export --format png --scale 2 --border 10`, 2408 × 1482) | `doc/figures/p4sim-architecture.drawio.svg` |
 | PSA and PNA externs `Counter`, `Meter`, `Hash`, `InternetChecksum`, `Random`; `P4Controller` on V1model, PSA and PNA; random numbers and meters on the ns-3 seed and clock, V1model direct meters on the wall clock | `README.md` (Key Features, Known Limitations), release v2.1.0 |
-| Attributes and defaults: `SwitchRate` 0, `PipelineDelay` 0, `TransferBufferSize` 0, buffers 128, `BmLogLevel` `off`, `ThriftPort` 0 | `model/p4-switch-net-device.cc`, `README.md` (Switch Parameters) |
+| Attributes and defaults: `SwitchRate` 0, `PipelineDelay` 0, `TransferBufferSize` 0, buffers 128, `BmLogLevel` `off`, `ThriftPort` 0, `FlowTableLoader` `Auto`, `StartThriftServer` false, `QueueScheduler` `ns3::P4StrictPriorityScheduler`, `TargetProfile` empty | `model/p4-switch-net-device.cc`, `README.md` (Switch Parameters) |
+| The switch runs the flow-table file in the process; a file with a command that only the CLI knows goes to the CLI; the Thrift server starts with `StartThriftServer` or a CLI | `README.md` (Architectural Overview, Switch Parameters, Known Limitations), release v2.2.0 |
+| Queue schedulers: strict priority (default), PIFO, PIFO tree with shaping and a token bucket and backlog limit per node; V1model and PSA, not with `EnableVoqFabric` | `README.md` (Switch Parameters), `doc/switch.md` (Queue schedulers), release v2.2.0 (Known limitations) |
+| Target profiles `tofino-like` and `cut-through-reference`, learning tables; cut-through only with V1model, switched-Ethernet ports and no buffer | `doc/latency-model.md`, `README.md` (Switch Parameters, Known Limitations) |
+| Speed: a k=16 fat tree (320 switches, 1024 hosts) starts in 3.9 s instead of 228 s; the BMv2 log patch makes runs 1.4 to 1.7 times as fast; V1model field lookups save 6.6 % (one switch) and 12 to 14 % (fat trees); about 330 switches per 1024 file descriptors | `doc/performance.md`, release v2.2.0, `README.md` (Known Limitations) |
 | `P4SwitchArch` 0–3; the pipeline core has no output queue and no packet replication | `README.md` (Supported P4 Architectures) |
-| 32 examples and their descriptions; ten follow the p4lang tutorials | `doc/examples.md`, `doc/tutorials.md`, `test/examples-to-run.py` |
-| 21 test suites with 167 cases and what they check | `test/Readme.md` |
-| Roadmap "Next" = open p4sim pull requests (#114) and commits in `v2.1.0..main`; "Later" and "Ideas" | open p4sim pull requests, `git log v2.1.0..main`, `doc/TODO.md` |
+| 40 examples and their descriptions; ten follow the p4lang tutorials | `doc/examples.md`, `doc/tutorials.md`, `test/examples-to-run.py` |
+| 24 test suites with 271 cases and what they check | `test/Readme.md` |
+| Roadmap: a "Next" card only for open p4sim pull requests or commits in `v2.2.0..main` (none on 2026-12-03); "Later" and "Ideas" | open p4sim pull requests, `git log v2.2.0..main`, `doc/TODO.md` |
 
-Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapters 1 and 4 against `4f43a3f`):
+Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapters 1 and 4 against `4f43a3f`; the rows on the default queues and the flow-table file against v2.2.0):
 
 | Fact on the site | Source in p4sim |
 |---|---|
-| 8 priority queues per port; priority p → queue p; the highest index is served first; a full queue drops the new packet | `model/p4-core-v1model.cc` (`Enqueue`), `utils/p4-queue.h` (`push_front`, `pop_back_for_port`) |
+| 8 priority queues per port by default; priority p → queue p; the highest index is served first; a full queue drops the new packet | `utils/p4-queue-scheduler.cc` (`P4StrictPriorityScheduler::Enqueue`), `utils/p4-queue.h` (`push_front`, `pop_back_for_port`) |
+| `QueueScheduler` can put a PIFO or a PIFO tree in place of the priority queues (V1model, PSA) | `doc/switch.md` (Queue schedulers) |
+| The switch runs the flow-table file at start-up as the runtime CLI would | `README.md` (Architectural Overview) |
 | A port takes its next packet when it has sent its frame (`PortTxComplete`), from the highest queue whose head is due; the egress runs then; each port has its own state | `doc/event-driven-tm-scheduler.md`, `p4-core-v1model.cc` |
 | Queues have no rate unless one is set (`set_queue_rate`, `SetEgressPriorityQueueRate`); send = max(now, previous send + 1 / rate) | `utils/p4-queue.h`, `doc/switch.md` |
 | `SwitchRate` (default 0 = no limit) limits the whole pipeline: an idle pipeline takes a packet at once, a busy one after 1 / R; packets wait in the input buffer and are dropped when it is full | `P4SwitchCore::StartIngress()`, `ServeIngress()`, `doc/switch.md` |
@@ -346,12 +371,9 @@ Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapter
 
 ## Open items
 
-- **Old blog repository**: archive `Mingyumaz/Hexo-Blog`, delete its `GH_TOKEN` and `GH_USERNAME` secrets, and revoke that personal access token. It is no longer used.
+- **Old personal access token**: revoke the expired token that `Mingyumaz/Hexo-Blog` used to deploy (GitHub → Settings → Developer settings → Personal access tokens). The repository was deleted on 2026-12-03, and its `GH_TOKEN` and `GH_USERNAME` secrets with it.
 - **Optional**: a short explainer video built from the animations (deferred).
 - **Questions for the P4sim code** (found while writing the page; they are not website bugs):
   - The `utils/p4-queue.h` comment says priority 0 is the highest, but the code serves 7 first.
-  - `P4CoreV1model::Enqueue` ignores the result of `push_front`, so packets dropped at a full queue are not logged or counted.
   - Queueing timestamps are in nanoseconds, while simple_switch uses microseconds. If the v1model fields are 32-bit, they wrap after about 4.3 s (to verify).
   - `P4Controller` offers no queue rate or depth calls.
-  - `p4-firewall.cc` loads `p4_basic.json`.
-  - The citation in `doc/p4sim.rst` lists the wrong authors.

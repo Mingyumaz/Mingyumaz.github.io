@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Roadmap · P4sim</title>
-  <meta name="description" content="Where P4sim is heading: the releases of the ns-3 module for BMv2 P4 switches, from v1.0 to v2.1, and what is in review and planned.">
+  <meta name="description" content="Where P4sim is heading: the releases of the ns-3 module for BMv2 P4 switches, from v1.0 to v2.2, and what is planned.">
   <meta name="author" content="Mingyu Ma">
   <link rel="canonical" href="https://mingyumaz.github.io/p4sim/roadmap/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Roadmap · P4sim">
-  <meta property="og:description" content="Released, in progress and planned features of P4sim, release by release.">
+  <meta property="og:description" content="Released and planned features of P4sim, release by release.">
   <meta property="og:url" content="https://mingyumaz.github.io/p4sim/roadmap/">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -59,7 +59,6 @@
     <p class="lead">P4sim grows release by release. Each release below lists its main features; the <a href="https://github.com/RoboNets-Dresden/p4sim/issues">issues</a> and <a href="https://github.com/RoboNets-Dresden/p4sim/pulls?q=is%3Apr">pull requests</a> on GitHub have the details.</p>
     <ul class="legend" aria-label="Status legend">
       <li><span class="status st-done">Released</span></li>
-      <li><span class="status st-progress">In progress</span></li>
       <li><span class="status st-planned">Planned</span></li>
       <li><span class="status st-ideas">Ideas</span></li>
     </ul>
@@ -138,22 +137,28 @@
         </article>
       </li>
 
-      <li class="release progress" id="next">
-        <span class="release-dot" aria-hidden="true"></span>
+      <li class="release done" id="v2-2">
+        <span class="release-dot" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
         <article class="release-card">
           <div class="release-head">
-            <span class="release-ver">Next</span>
-            <span class="status st-progress">In progress</span>
-            <span class="release-when">in review</span>
+            <span class="release-ver">v2.2</span>
+            <span class="status st-done">Released</span>
+            <span class="release-when">December 2026</span>
           </div>
-          <h2>Target profiles: the latency of real switches</h2>
+          <h2>Programmable scheduling, the latency of real targets, and speed</h2>
           <ul>
-            <li><strong>Target profiles</strong> (<code>TargetProfile</code>): JSON files that give a switch the timing of a real target, kept apart from the P4 program. Without a profile nothing changes.</li>
-            <li><strong><code>tofino-like</code>:</strong> a per-packet latency that depends on the headers a packet parses and the tables it matches (Franco et al., 2024), plus the MAC and egress delays (DPTP, SOSR 2019).</li>
-            <li><strong><code>cut-through-reference</code>:</strong> a cut-through switch without buffers, which starts to send a frame before its last bit has arrived.</li>
-            <li><strong>Learning tables</strong> filled from the program's digests, with a capacity, replacement of the oldest entry and aging, learned in the data plane or through the control plane with a delay.</li>
+            <li><strong>Programmable scheduling</strong> (<code>QueueScheduler</code>, V1model and PSA): the P4 program decides which packet a port sends next. <code>P4PifoScheduler</code> keeps one PIFO per port and sends the smallest rank first, a rank that the program computes. <code>P4PifoTreeScheduler</code> keeps a PIFO tree per port for hierarchical scheduling, with shaping and a token bucket and backlog limit per node. The default, <code>P4StrictPriorityScheduler</code>, is the eight priority queues of 2.1.</li>
+            <li><strong>Scheduling examples:</strong> <code>p4-pifo-stfq</code> (fair queueing), <code>p4-pifo-las</code> and <code>p4-pifo-edf</code> (with SP-PIFO and AIFO next to the PIFO), <code>p4-pifo-hpfq</code> (hierarchical fair queueing) and <code>p4-pifo-shaping</code> (a rate limit per class).</li>
+            <li><strong>Target profiles</strong> (<code>TargetProfile</code>): JSON files that give a switch the timing of a real target, kept apart from the P4 program. <code>tofino-like</code> gives a per-packet latency that depends on the headers a packet parses and the tables it matches (Franco et al., 2024), plus the MAC and egress delays (DPTP, SOSR 2019); <code>cut-through-reference</code> is a cut-through switch without buffers. Without a profile nothing changes.</li>
+            <li><strong>Learning tables</strong> (<code>LearningTable</code>, <code>LearningAction</code>, <code>ControlPlaneDelay</code>): filled from the program's digests, with a capacity, eviction and aging, in the data plane or through the control plane with a delay.</li>
+            <li><strong>Active queue management in the egress:</strong> <code>p4-codel</code> and <code>p4-red</code> (RED with ECN) drop or mark packets by the time a packet spent in its queue (<code>deq_timedelta</code>) and the depth it found (<code>enq_qdepth</code>), as programmable switches do it.</li>
+            <li><strong>Faster:</strong> flow tables load in the process instead of by one Python runtime CLI per switch, so a fat tree with k=16 (320 switches) starts in 3.9 s instead of 228 s. <code>install.sh</code> and the <code>Dockerfile</code> build BMv2 with a log patch: 1.4 to 1.7 times as fast with the log off (the default). The V1model core finds its fields once per program: 6.6 % less CPU time for one switch, 12 to 14 % in fat trees. <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/performance.md"><code>doc/performance.md</code></a> gives packets per second and memory per switch; <code>p4-benchmark</code> measures them on your machine.</li>
+            <li><strong>Examples and tests:</strong> 40 examples (2.1: 32) and 24 test suites with 271 cases (2.1: 21 with 167); new suites for the queue schedulers, the target profiles and the flow-table loader.</li>
+            <li><strong>New address:</strong> the repository moved to <a href="https://github.com/RoboNets-Dresden">RoboNets-Dresden</a>; the old address redirects.</li>
+            <li><strong>Fixes:</strong> with <code>EnableVoqFabric</code>, a bridge port without a data rate crashed the switch, and CSMA ports got their frames too early; on ns-3.49, a frame for a CSMA link that is down hit an assertion; a host device given as a bridge port is refused with a message; a V1model program without a standard field that the switch needs stops with a message.</li>
+            <li><strong>Changed behaviour:</strong> the Thrift server of a switch starts only for a runtime CLI that runs on it, or with the new <code>StartThriftServer</code>: a script that connects a runtime CLI of its own sets it to true. <code>FlowTableLoader</code> <code>Cli</code> keeps the old way of loading flow tables. <code>install.sh</code> rebuilds a BMv2 that it built before, once, to add the log patch. Results with <code>EnableVoqFabric</code> and bridge ports can differ from 2.1, where 2.1 timed the ports wrongly.</li>
           </ul>
-          <p class="release-links"><a href="https://github.com/RoboNets-Dresden/p4sim/pull/114">Pull request #114</a> · <a href="https://github.com/RoboNets-Dresden/p4sim/compare/v2.1.0...main">Changes on main since v2.1.0</a></p>
+          <p class="release-links"><a href="https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.2.0">Release v2.2.0</a> · <a href="https://github.com/RoboNets-Dresden/p4sim/compare/v2.1.0...v2.2.0">Changes since v2.1.0</a></p>
         </article>
       </li>
 
@@ -168,7 +173,9 @@
           <ul>
             <li><strong>Pipeline core:</strong> multicast, clones, resubmit and recirculation, with the packet replication engine of V1model.</li>
             <li><strong>Direct meters</strong> of V1model on simulation time; BMv2 runs them with the wall clock.</li>
-            <li><strong>BMv2:</strong> fixes for upstream, an optimised build, and finding BMv2 through CMake.</li>
+            <li><strong>Queue schedulers:</strong> token buckets and limits per port that can change during the run, an example of a minimum rate, and the scheduling transactions of the PIFO paper when a shaped packet leaves.</li>
+            <li><strong>Speed:</strong> the PSA, PNA and pipeline cores find their fields once per program, as V1model does; more flow-table commands in the process; a higher file-descriptor limit for large networks.</li>
+            <li><strong>BMv2:</strong> fixes for upstream (the log macros, spdlog with C++20, <code>psa_switch_CLI</code>), and finding BMv2 through CMake.</li>
           </ul>
         </article>
       </li>
@@ -183,6 +190,8 @@
           <h2>Under consideration</h2>
           <ul>
             <li>A default size for the transfer buffer, and the transfer buffer with the VOQ traffic manager.</li>
+            <li>Target profiles for cut-through with a queue, for PSA and for bridge ports, and a model of the egress pipeline.</li>
+            <li>A <code>P4QueueDisc</code>: P4 in an <span class="nw">ns-3</span> queue disc, for NICs and hosts, once it can be tested with a P4 SmartNIC.</li>
             <li>PSA <code>DirectCounter</code> and <code>DirectMeter</code>, and a <code>Counter</code> in PNA programs, once p4c compiles them for BMv2.</li>
             <li>A drop port that can be set, and a mirroring session with both a port and a multicast group.</li>
           </ul>
