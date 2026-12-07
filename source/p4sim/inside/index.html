@@ -57,12 +57,13 @@
   <div class="wrap">
     <p class="eyebrow">Inside the switch</p>
     <h1>How a P4sim switch works</h1>
-    <p class="lead">Four animated walkthroughs, drawn from the P4sim design figures and checked against its code: where the switch sits in <span class="nw">ns-3</span>, how a packet travels through the pipeline, how the queues and the scheduler decide which packet leaves next, and how custom headers cross the network. Each one plays by itself; click a step to jump to it.</p>
+    <p class="lead">Five animated walkthroughs, drawn from the P4sim design figures and checked against its code: where the switch sits in <span class="nw">ns-3</span>, how a packet travels through the pipeline, how the queues decide which packet leaves next, how a P4 program can decide that itself with a PIFO, and how custom headers cross the network. Each one plays by itself; click a step to jump to it.</p>
     <ol class="chapter-links">
       <li><a href="#ch1"><span>01</span>The switch in <span class="nw">ns-3</span></a></li>
       <li><a href="#ch2"><span>02</span>Through the pipeline</a></li>
       <li><a href="#ch3"><span>03</span>Queues and scheduling</a></li>
-      <li><a href="#ch4"><span>04</span>Custom headers</a></li>
+      <li><a href="#ch4"><span>04</span>Programmable scheduling</a></li>
+      <li><a href="#ch5"><span>05</span>Custom headers</a></li>
     </ol>
   </div>
 </section>
@@ -79,7 +80,7 @@
         <div class="stage">
           <svg viewBox="0 0 760 440" role="img" aria-labelledby="s1-title s1-desc">
             <title id="s1-title">A P4 switch in ns-3</title>
-            <desc id="s1-desc">A P4SwitchNetDevice with four ports. The P4 controller sends a rule through the control-plane interface into the match-action table. Host 1 sends a packet into port 0; the parser extracts its headers, the table matches the destination and sends it out of port 3 to Host 2.</desc>
+            <desc id="s1-desc">A P4SwitchNetDevice with four switched-Ethernet ports. The P4 controller sends a rule through the control-plane interface into the match-action table. Host 1 sends a packet into port 0; the parser extracts its headers, the table matches the destination and sends it out of port 3 to Host 2. Then the program reports Host 1's address in a digest, and the controller adds a rule for it.</desc>
 
             <!-- links and wires -->
             <path class="wire" d="M194 400 H294 V350"/>
@@ -116,8 +117,10 @@
 
             <rect id="s1-table" class="box" x="380" y="196" width="320" height="78" rx="9"/>
             <text class="t-sub" x="394" y="212">table ipv4_nhop · match ipv4.dst</text>
-            <rect id="s1-row1" class="row-bg" x="388" y="219" width="304" height="15" rx="3"/>
-            <text class="t-row" x="396" y="230">10.1.1.1  →  ipv4_forward(port 0)</text>
+            <g id="s1-row1g" class="fx">
+              <rect id="s1-row1" class="row-bg" x="388" y="219" width="304" height="15" rx="3"/>
+              <text class="t-row" x="396" y="230">10.1.1.1  →  ipv4_forward(port 0)</text>
+            </g>
             <g id="s1-row2g" class="fx">
               <rect id="s1-row2" class="row-bg" x="388" y="236" width="304" height="15" rx="3"/>
               <text class="t-row" x="396" y="247">10.1.1.2  →  ipv4_forward(port 3)</text>
@@ -125,6 +128,7 @@
             <text id="s1-hit" class="t-hit fx" x="686" y="247" text-anchor="end">✓ hit</text>
             <text class="t-row t-dim" x="396" y="264">default  →  drop</text>
 
+            <text class="t-sub t-tiny" x="716" y="309" text-anchor="end">switched-Ethernet ports, part of the switch</text>
             <g class="ports">
               <rect id="s1-p0" class="box port" x="262" y="318" width="64" height="32" rx="7"/>
               <text class="t-port" x="294" y="338" text-anchor="middle">Port 0</text>
@@ -148,6 +152,8 @@
             <path id="s1-p-in" class="mpath" d="M150 400 H294 V235"/>
             <path id="s1-p-mid" class="mpath" d="M294 235 H520 L540 243 H628"/>
             <path id="s1-p-out" class="mpath" d="M628 243 H654 V392"/>
+            <path id="s1-p-dig" class="mpath" d="M560 226 V100 H226 Q212 100 212 86 V71 Q212 57 198 57 H174"/>
+            <path id="s1-p-learn" class="mpath" d="M174 57 H198 Q212 57 212 71 V86 Q212 100 226 100 H560 V226"/>
 
             <!-- moving things -->
             <g id="s1-msg" class="mover"><rect class="msg" x="-10" y="-7" width="20" height="14" rx="4"/></g>
@@ -166,7 +172,7 @@
       <ol class="steps">
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">01</span>A P4 switch is an ns-3 NetDevice</button>
-          <p><code>P4SwitchNetDevice</code> is installed on an ns-3 node like any other device. Here its ports are bridge ports, the node's CSMA or point-to-point devices, so hosts and other switches attach over ordinary ns-3 links. Since 2.0 a switch can also own switched-Ethernet ports.</p>
+          <p><code>P4SwitchNetDevice</code> is installed on an ns-3 node like any other device. Here its four ports are switched-Ethernet ports, part of the switch: each is a full-duplex <code>SwitchedEthernetChannel</code> to one host, and the switch puts every frame on the wire itself. Bridge ports, the node's CSMA or P4 point-to-point devices, connect a switch most easily to other ns-3 modules; one switch can mix both.</p>
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">02</span>The control plane fills the tables</button>
@@ -183,6 +189,10 @@
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">05</span>Out of port 3</button>
           <p>The deparser turns the fields back into bytes, and the packet leaves port 3 on an ns-3 link to Host 2. Every step ran the real P4 program.</p>
+        </li>
+        <li class="step-item">
+          <button type="button" class="step-title"><span class="n">06</span>Learn from the data plane</button>
+          <p>The program can also report to the control plane: <code>digest()</code> sends a record with the fields it names. Here it reports Host 1's address and port 0, and the digest callback of <code>P4Controller</code> adds the rule, as the example <code>p4-l2-learning</code> does with MAC addresses. Learning tables (<code>LearningTable</code>) do the same inside the switch, with a capacity and aging.</p>
         </li>
       </ol>
     </div>
@@ -350,11 +360,11 @@
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">04</span>Ingress match-action</button>
-          <p>Stage by stage, ingress tables read the PHV and run actions, with tables, registers and counters as state. Here they set the egress port to 3 and the priority to 5.</p>
+          <p>Stage by stage, ingress tables read the PHV and run actions, with tables, registers and counters as state. Here they set the egress port to 3 and the priority to 5. <code>mark_to_drop()</code> would set it to the drop port instead (<code>DropPort</code>, 511 by default), and the packet would end here.</p>
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">05</span>Queue in the traffic manager</button>
-          <p>The packet joins queue 5 of port 3, after <code>PipelineDelay</code> if one is set. Whenever port 3 has sent a frame, it takes the next packet, highest queue first: the packet in queue 7 leaves before ours. <a href="#ch3">Chapter 3</a> looks at the queues closely.</p>
+          <p>The packet joins queue 5 of port 3, after <code>PipelineDelay</code> if one is set. Whenever port 3 has sent a frame, it takes the next packet, highest queue first: the packet in queue 7 leaves before ours. <a href="#ch3">Chapter 3</a> looks at the queues closely, <a href="#ch4">chapter 4</a> at a PIFO in their place.</p>
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">06</span>Egress, deparse, send</button>
@@ -362,7 +372,7 @@
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">07</span>Copies and loops</button>
-          <p>A program can also resubmit a packet to ingress, recirculate it after egress, clone it (ingress-to-egress or egress-to-egress), or send multicast copies to several ports.</p>
+          <p>A program can also resubmit a packet to ingress, recirculate it after egress, clone it (ingress-to-egress or egress-to-egress), or send multicast copies to several ports. The pipeline core does the same since 2.3. A packet and its copies go back into the pipeline at most 4096 times at one point in time; further copies are dropped, with a warning, so that a loop without end cannot stop the simulation.</p>
         </li>
       </ol>
     </div>
@@ -374,7 +384,7 @@
   <div class="wrap">
     <p class="eyebrow">Chapter 3 · Queues and scheduling</p>
     <h2>Which packet leaves next?</h2>
-    <p class="section-lead">A closer look at the output queues of a port: eight priority queues, a port that takes its next packet when it is free, per-queue rate limits, full queues, and the input buffer before the pipeline. These are the default; since 2.2, <code>QueueScheduler</code> can put a PIFO or a PIFO tree in their place, ordered by ranks that the P4 program computes (<a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/switch.md#queue-schedulers">queue schedulers</a>). Below the walkthrough, a live model lets you try it.</p>
+    <p class="section-lead">A closer look at the output queues of a port: eight priority queues, a port that takes its next packet when it is free, per-queue rate limits, full queues, and the input buffer before the pipeline. These are the default; since 2.2, <code>QueueScheduler</code> can put a PIFO or a PIFO tree in their place, ordered by ranks that the P4 program computes (<a href="#ch4">chapter 4</a>). Below the walkthrough, a live model lets you try both.</p>
 
     <div class="player" data-player="queues">
       <div class="player-stage">
@@ -548,7 +558,7 @@
         <div>
           <p class="eyebrow">Try it</p>
           <h3 id="qsim-title">Play with the queues</h3>
-          <p class="sb-lead">The same rules, simulated in your browser: three constant-rate UDP flows with 1000-byte payloads, the input buffer before the pipeline (128 packets), port 1's eight queues, and its link to Host 1. A simplified model, not <span class="nw">ns-3</span> output.</p>
+          <p class="sb-lead">The same rules, simulated in your browser: three constant-rate UDP flows with 1000-byte payloads, the input buffer before the pipeline (128 packets), port 1's eight queues or a PIFO with the fair-queueing ranks of <a href="#ch4">chapter 4</a>, and its link to Host 1. A simplified model, not <span class="nw">ns-3</span> output.</p>
         </div>
         <div class="sb-actions">
           <button type="button" class="btn btn-small btn-primary" data-act="run">Pause</button>
@@ -562,6 +572,7 @@
         <button type="button" data-preset="limit" aria-pressed="false">Rate-limit queue 3</button>
         <button type="button" data-preset="light" aria-pressed="false">Light load</button>
         <button type="button" data-preset="pipe" aria-pressed="false">Slower pipeline</button>
+        <button type="button" data-preset="fair" aria-pressed="false">Fair queueing (PIFO)</button>
       </div>
       <p class="sb-note" aria-live="polite"></p>
 
@@ -575,6 +586,7 @@
           </fieldset>
           <fieldset>
             <legend>Switch</legend>
+            <label class="sb-row"><span class="sb-name">QueueScheduler</span><select name="sched"><option value="strict">Strict priority: eight queues</option><option value="pifo">PIFO: fair-queueing ranks</option></select></label>
             <label class="sb-row"><span class="sb-name">SwitchRate</span><input type="range" name="sw" min="0" max="2000" step="50"><output></output></label>
             <label class="sb-row"><span class="sb-name">QueueBufferSize</span><input type="range" name="cap" min="4" max="256" step="4"><output></output></label>
             <label class="sb-check"><input type="checkbox" name="lim"> Limit queue 3</label>
@@ -588,7 +600,7 @@
 
         <div class="sb-view">
           <div class="sb-panel">
-            <div class="sb-panel-head"><span>Input buffer · port 1 queues</span><span class="sb-clock">t = 0.0 s</span></div>
+            <div class="sb-panel-head"><span>Input buffer · port 1 queues or PIFO</span><span class="sb-clock">t = 0.0 s</span></div>
             <div class="sb-lanes"></div>
           </div>
           <div class="sb-panel">
@@ -616,7 +628,148 @@
 <!-- ============================== CHAPTER 4 ============================== -->
 <section class="section section-alt chapter" id="ch4">
   <div class="wrap">
-    <p class="eyebrow">Chapter 4 · Custom headers</p>
+    <p class="eyebrow">Chapter 4 · Programmable scheduling</p>
+    <h2>The program picks the next packet</h2>
+    <p class="section-lead">Since 2.2, <code>QueueScheduler</code> can replace the eight priority queues of a V1model or PSA switch with a PIFO per port, ordered by a rank that the P4 program computes, or with a tree of PIFOs (<a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/switch.md#queue-schedulers">queue schedulers</a>).</p>
+
+    <div class="player" data-player="pifo">
+      <div class="player-stage">
+        <div class="stage wide">
+          <svg viewBox="0 0 960 430" role="img" aria-labelledby="p-title p-desc">
+            <title id="p-title">A PIFO in place of the priority queues</title>
+            <desc id="p-desc">Host 0 sends three UDP flows. The ingress computes a rank for each packet, the ranks of start-time fair queueing, from a finish time per flow and a virtual time. Port 1 keeps one PIFO: a new packet goes in where its rank fits, and the port sends the packet with the smallest rank first. A full PIFO drops the packet with the largest rank. A small tree of PIFOs shows hierarchical scheduling.</desc>
+
+            <!-- legend -->
+            <text class="t-tag" x="12" y="30">QUEUESCHEDULER = ns3::P4PifoScheduler</text>
+            <g class="qp f1" transform="translate(620 26)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
+            <text class="t-chip" x="634" y="30">flow 1</text>
+            <g class="qp f2" transform="translate(694 26)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
+            <text class="t-chip" x="708" y="30">flow 2</text>
+            <g class="qp f3" transform="translate(768 26)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
+            <text class="t-chip" x="782" y="30">flow 3</text>
+            <text class="t-sub" x="948" y="56" text-anchor="end">the number on a packet is its rank</text>
+
+            <!-- wires -->
+            <path class="wire" d="M96 270 H116"/>
+            <path class="wire" d="M318 270 H340"/>
+            <path class="wire" d="M700 270 H716"/>
+            <path class="wire" d="M800 270 H820"/>
+
+            <!-- Host 0 -->
+            <rect id="p-h0" class="box" x="12" y="220" width="84" height="100" rx="10"/>
+            <text class="t-label t-small" x="54" y="252" text-anchor="middle">Host 0</text>
+            <text class="t-sub t-tiny" x="54" y="268" text-anchor="middle">3 UDP flows</text>
+            <g class="qp f1" transform="translate(32 294)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
+            <g class="qp f2" transform="translate(54 294)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
+            <g class="qp f3" transform="translate(76 294)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
+
+            <!-- ingress: the ranks of start-time fair queueing -->
+            <rect id="p-ing" class="box" x="116" y="96" width="202" height="234" rx="10"/>
+            <text class="t-label t-small" x="217" y="116" text-anchor="middle">Ingress</text>
+            <text class="t-sub t-tiny" x="217" y="131" text-anchor="middle">ranks of fair queueing (STFQ)</text>
+            <rect id="p-r1" class="row-bg" x="124" y="144" width="186" height="17" rx="3"/>
+            <g class="qp f1" transform="translate(136 152.5)"><rect x="-6" y="-5" width="12" height="10" rx="2"/></g>
+            <text id="p-f1" class="t-row" x="148" y="156">flow 1 finish = 0</text>
+            <rect id="p-r2" class="row-bg" x="124" y="164" width="186" height="17" rx="3"/>
+            <g class="qp f2" transform="translate(136 172.5)"><rect x="-6" y="-5" width="12" height="10" rx="2"/></g>
+            <text id="p-f2" class="t-row" x="148" y="176">flow 2 finish = 0</text>
+            <rect id="p-r3" class="row-bg" x="124" y="184" width="186" height="17" rx="3"/>
+            <g class="qp f3" transform="translate(136 192.5)"><rect x="-6" y="-5" width="12" height="10" rx="2"/></g>
+            <text id="p-f3" class="t-row" x="148" y="196">flow 3 finish = 0</text>
+            <text id="p-v" class="t-row" x="148" y="220">virtual time V = 0</text>
+            <text class="t-sub t-tiny" x="217" y="244" text-anchor="middle">rank = max(V, finish)</text>
+            <text class="t-sub t-tiny" x="217" y="258" text-anchor="middle">finish = rank + 1</text>
+            <text class="t-sub t-tiny" x="217" y="318" text-anchor="middle">writes meta.rank</text>
+
+            <!-- the PIFO of port 1 -->
+            <rect id="p-pifo" class="box" x="340" y="196" width="360" height="148" rx="12"/>
+            <text class="t-label t-small" x="520" y="216" text-anchor="middle">PIFO · port 1</text>
+            <text class="t-sub t-tiny" x="520" y="231" text-anchor="middle">push in by rank · smallest rank at the head (right)</text>
+            <rect id="p-lane" class="lane" x="352" y="260" width="336" height="20" rx="4"/>
+            <g id="p-cap" class="fx">
+              <path class="cap-line" d="M531 252 V288"/>
+              <text class="t-sub t-tiny t-red" x="525" y="300" text-anchor="end">capacity 6</text>
+            </g>
+            <text id="p-drop" class="t-sub t-red fx" x="520" y="330" text-anchor="middle">dropped</text>
+
+            <!-- port and Host 1 -->
+            <rect id="p-port" class="box port" x="716" y="220" width="84" height="100" rx="10"/>
+            <text class="t-label t-small" x="758" y="244" text-anchor="middle">Port 1</text>
+            <text class="t-sub t-tiny" x="758" y="300" text-anchor="middle">takes the</text>
+            <text class="t-sub t-tiny" x="758" y="312" text-anchor="middle">smallest rank</text>
+            <rect id="p-h1" class="box" x="820" y="220" width="128" height="100" rx="10"/>
+            <text class="t-label t-small" x="884" y="244" text-anchor="middle">Host 1</text>
+            <g class="qp f1" transform="translate(856 266)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
+            <text id="p-c1" class="t-row" x="872" y="270">flow 1: 0</text>
+            <g class="qp f2" transform="translate(856 286)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
+            <text id="p-c2" class="t-row" x="872" y="290">flow 2: 0</text>
+            <g class="qp f3" transform="translate(856 306)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
+            <text id="p-c3" class="t-row" x="872" y="310">flow 3: 0</text>
+
+            <!-- metadata -->
+            <rect id="p-meta" class="box phv" x="116" y="352" width="484" height="66" rx="10"/>
+            <text class="t-tag t-teal" x="130" y="370">user metadata · RankField</text>
+            <text id="p-m1" class="t-sub" x="130" y="389">meta.rank = –</text>
+            <text class="t-sub" x="130" y="407">equal ranks leave in the order they came</text>
+
+            <!-- a tree of PIFOs (step 6) -->
+            <g id="p-tree" class="fx">
+              <rect class="box alt" x="620" y="340" width="328" height="84" rx="10"/>
+              <text class="t-tag" x="632" y="357">PIFO TREE</text>
+              <text class="t-sub t-tiny" x="938" y="357" text-anchor="end">Tree=root(a(a1,a2),b)</text>
+              <path class="wire" d="M780 375 L724 386 M796 375 L852 386 M712 404 L688 410 M736 404 L760 410"/>
+              <rect class="chip" x="760" y="362" width="56" height="16" rx="8"/><text class="t-chip" x="788" y="374" text-anchor="middle">root</text>
+              <rect class="chip" x="702" y="386" width="44" height="16" rx="8"/><text class="t-chip" x="724" y="398" text-anchor="middle">a</text>
+              <rect class="chip" x="830" y="386" width="44" height="16" rx="8"/><text class="t-chip" x="852" y="398" text-anchor="middle">b</text>
+              <rect class="chip" x="664" y="406" width="40" height="14" rx="7"/><text class="t-chip" x="684" y="417" text-anchor="middle">a1</text>
+              <rect class="chip" x="744" y="406" width="40" height="14" rx="7"/><text class="t-chip" x="764" y="417" text-anchor="middle">a2</text>
+              <text class="t-sub t-tiny t-violet" x="632" y="380">token bucket</text>
+              <text class="t-sub t-tiny t-violet" x="632" y="393">a: 30 Mbps</text>
+            </g>
+
+            <!-- packets are added here by the script -->
+            <g id="p-pkts"></g>
+          </svg>
+        </div>
+        <div class="stage-caption" aria-live="polite"></div>
+        <div class="controls"></div>
+      </div>
+
+      <ol class="steps">
+        <li class="step-item">
+          <button type="button" class="step-title"><span class="n">01</span>The program computes a rank</button>
+          <p>With <code>QueueScheduler</code> set to <code>ns3::P4PifoScheduler</code>, each port has one PIFO (push-in, first-out queue) instead of eight priority queues. The P4 program writes a rank into a field of its user metadata (<code>RankField</code>, default <code>rank</code>), and the switch reads it when the packet enters the queue. Here the ingress computes the ranks of start-time fair queueing, as <code>p4-pifo-stfq</code> does, for packets of one size and equal weights: rank = max(V, the flow's finish time), and the flow's finish time becomes rank + 1.</p>
+          <pre class="code"><code>p4.SetDeviceAttribute("QueueScheduler", StringValue("ns3::P4PifoScheduler"));</code></pre>
+        </li>
+        <li class="step-item">
+          <button type="button" class="step-title"><span class="n">02</span>Push in by rank</button>
+          <p>A PIFO keeps its packets in the order of their ranks. A new packet goes in where its rank fits, not at the tail: flow 2's first packet, rank 0, passes flow 1's packets with ranks 1 to 3. Packets of equal rank leave in the order they came.</p>
+        </li>
+        <li class="step-item">
+          <button type="button" class="step-title"><span class="n">03</span>First out: the smallest rank</button>
+          <p>When the port has sent its frame, it takes the packet at the head, the one with the smallest rank. The virtual time V becomes the rank of the packet that leaves.</p>
+        </li>
+        <li class="step-item">
+          <button type="button" class="step-title"><span class="n">04</span>Fair queueing from ranks</button>
+          <p>Flow 1 sent a burst, yet the port serves the three flows in turn: each flow's ranks grow by one per packet, so a flow that sends more gets later ranks, not more of the port. <code>p4-pifo-stfq</code> shares a 100&#8239;Mbps port 25:25:50&#8239;% with weights 1:1:2, where one FIFO gives about a third each. With one rank for all packets a PIFO is a FIFO, and with rank 7&#8202;−&#8202;priority it is strict priority.</p>
+        </li>
+        <li class="step-item">
+          <button type="button" class="step-title"><span class="n">05</span>A full PIFO drops the largest rank</button>
+          <p>A PIFO holds <code>QueueBufferSize</code> packets for the whole port (6 in this picture). When it is full, the default <code>DropPolicy</code> <code>LargestRank</code> drops the packet with the largest rank, here flow 1's latest, so the flow that sent too much loses packets, not the newcomer. <code>DropPolicy</code> <code>Arriving</code> drops the arriving packet instead, a tail drop. <code>p4-pifo-stfq</code> also keeps each flow at most a fixed amount ahead of V (<code>MAX_AHEAD</code>): its ingress drops a packet that would start later, without moving the flow's finish time, so that a flow that sends too much cannot push its ranks out of reach.</p>
+        </li>
+        <li class="step-item">
+          <button type="button" class="step-title"><span class="n">06</span>Trees of PIFOs</button>
+          <p><code>ns3::P4PifoTreeScheduler</code> gives each port a tree of PIFOs for hierarchical policies: the root orders classes, each class orders its flows, and the program writes the packet's leaf and a rank per level. A token bucket per node (<code>NodeRates</code>) shapes a class, for example class <code>a</code> to 30&#8239;Mbps. The examples <code>p4-pifo-hpfq</code> and <code>p4-pifo-shaping</code> use trees; <code>p4-pifo-minrate</code> guarantees minimum rates with one PIFO. The live model of <a href="#ch3">chapter 3</a> compares one PIFO with the priority queues.</p>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== CHAPTER 5 ============================== -->
+<section class="section chapter" id="ch5">
+  <div class="wrap">
+    <p class="eyebrow">Chapter 5 · Custom headers</p>
     <h2>Custom headers across the network</h2>
     <p class="section-lead">Hosts in <span class="nw">ns-3</span> can carry a header of your own design, so P4 programs such as tunnels have something to parse and match.</p>
 
@@ -741,7 +894,7 @@ device-&gt;<span class="tok-f">SetCustomHeader</span>(h);</code></pre>
   </div>
 </section>
 
-<section class="section">
+<section class="section section-alt">
   <div class="wrap">
     <div class="people">
       <div>

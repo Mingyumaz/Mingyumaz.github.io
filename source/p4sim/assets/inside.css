@@ -141,6 +141,7 @@
 .stage .qp.f2 rect { fill: var(--f2); }
 .stage .qp.f3 rect { fill: var(--f3); }
 .stage .qp.f0 rect { fill: var(--s-slate); }
+.stage .qp text.qf { font: 600 7px var(--font-mono); fill: var(--s-muted); }
 .stage .qp text { font: 700 8px var(--font-mono); fill: #06101a; }
 .stage .qp.drop rect { fill: #ef4444; }
 .stage #q-r1.hit { fill: rgba(59, 130, 246, 0.3); }
@@ -249,6 +250,12 @@
 .sb-row output { grid-column: 2; grid-row: 1; font: 600 0.78rem var(--font-mono); color: var(--text); white-space: nowrap; }
 .sb-row input[type="range"] { grid-column: 1 / -1; grid-row: 2; width: 100%; margin: 2px 0 0; accent-color: var(--accent); }
 .sb-row input:disabled { opacity: 0.4; }
+.sb-row select {
+  grid-column: 1 / -1; grid-row: 2; width: 100%; margin: 4px 0 2px; padding: 6px 8px;
+  font: 0.84rem var(--font-sans); color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.sb-check input:disabled { opacity: 0.4; }
 .sb-check { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: 0.86rem; }
 .sb-check input { accent-color: var(--accent); width: 16px; height: 16px; }
 .key { flex: none; display: inline-block; width: 16px; height: 0; border-top: 2.5px solid var(--muted); border-radius: 2px; }

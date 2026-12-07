@@ -9,9 +9,23 @@ The P4sim project site is a hand-written static sub-site of this Hexo blog. This
 | Source | [`source/p4sim/`](../source/p4sim/) in this repository |
 | Generator | Hexo 8.1.2 with the Fluid theme; `source/p4sim/**` is copied as is (`skip_render`) |
 | Publishing | [`.github/workflows/pages.yml`](../.github/workflows/pages.yml), on every push to `main` |
-| Project | [RoboNets-Dresden/p4sim](https://github.com/RoboNets-Dresden/p4sim); overview and roadmap last checked against release v2.3.0 (`f8bd16f`, 2026-12-06) |
+| Project | [RoboNets-Dresden/p4sim](https://github.com/RoboNets-Dresden/p4sim); overview, roadmap and the 2.3 parts of Inside the switch last checked against release v2.3.0 (`f8bd16f`, 2026-12-06) |
 
 ## Change log
+
+### 2026-12-07 · Inside the switch for P4sim 2.3
+
+Brings `/p4sim/inside/` up to [release v2.3.0](https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.3.0): the PIFO schedulers (new in 2.2) get a chapter and a mode in the live model, and chapters 1 and 2 show the ports, digests, drop port and copies as 2.3 has them. Sources: `README.md`, `doc/switch.md` (PIFOs, PIFO trees, drop port, copies), `doc/examples.md` and `examples/p4src/stfq/stfq.p4` of the tag.
+
+- Hero: five chapters; the chapter links add "04 Programmable scheduling".
+- Chapter 1 (6 steps instead of 5):
+  - step 1: the four ports are switched-Ethernet ports, part of the switch; bridge ports connect to other ns-3 modules, and one switch can mix both; a label on the stage says so;
+  - new step 6 "Learn from the data plane": the program sends a digest, the digest callback of `P4Controller` adds the rule (as `p4-l2-learning` does with MAC addresses); `LearningTable` does the same inside the switch. On the stage the digest goes to the control plane and the rule comes back into the table.
+- Chapter 2: step 4 names `mark_to_drop()` and `DropPort` (511); step 5 points to chapters 3 and 4; step 7 says that the pipeline core replicates since 2.3 and that a packet and its copies go back into the pipeline at most 4096 times at one point in time.
+- New chapter 4 "Programmable scheduling" (6 steps), prefix `p-`: one PIFO per port (`ns3::P4PifoScheduler`), the ranks of start-time fair queueing as in `p4-pifo-stfq`, push in by rank, smallest rank first and the virtual time, fair queueing of a burst, a full PIFO that drops the largest rank (6 packets in the picture; the text also explains `MAX_AHEAD`), and a tree of PIFOs (`ns3::P4PifoTreeScheduler`, `NodeRates`). Each packet carries its rank and its flow (`f1`), and Host 1 counts per flow.
+- Custom headers move to chapter 5 (`#ch5`); the "Run it yourself" section changes its background so that the sections still alternate.
+- Live model (chapter 3): a `QueueScheduler` select with strict priority or a PIFO with fair-queueing ranks, and a fifth preset "Fair queueing (PIFO)". In PIFO mode the queue-3 limit is disabled, the lanes show the PIFO and each flow's packets in it, the labels drop "→ q1", and the column "Dropped: queue" becomes "Dropped: rank". Rules and expected results are below.
+- `inside.css`: the select of the live model, disabled checkboxes, the flow tag on chapter-4 packets.
 
 ### 2026-12-07 · P4sim 2.3
 
@@ -28,7 +42,7 @@ Brings the overview and the roadmap up to [release v2.3.0](https://github.com/Ro
   - roadmap cards: v2.2, v2.3, Later, Ideas; v2.1 is on the roadmap page only.
 - Roadmap: a v2.3 card from the release notes (highlights, fixes, changed behaviour). "Later" loses the items that shipped (replication in the pipeline core, direct meters, token buckets per port, the minimum-rate example, field lookups once per program, the file-descriptor limit) and keeps what `doc/TODO.md` still lists: a CLI command for the PIFO-tree buckets, one frame copy less, the last CLI-only flow-table commands, and the BMv2 fixes for upstream, now with the meter clock, the field fast path and action profiles. "Ideas" loses the drop port and the port-and-group mirroring session.
 - `style.css`: the timeline stops move to 85 / 87 %: the v2.3 card ends at 87 % of the line at 1280 px and at 90 % at 375 px, the Later dot is at 88 and 90.5 %, Ideas at 94 and 95.5 %. Move them again when a release is added.
-- Inside the switch: unchanged; its chapters describe the default path, which 2.3 did not change.
+- Inside the switch: unchanged in this change; its chapters describe the default path, which 2.3 did not change. The entry above brings it to 2.3.
 - Unchanged, as `git diff v2.2.0 v2.3.0` shows: the architecture figure and the files shown in the code tabs. `doc/tutorials.md` changed only in how to run your own solution (now from `scratch/`).
 - Open items: the question about the width of the queueing timestamps is answered (`doc/switch.md`: `enq_timestamp` and `deq_timedelta` are 32 bits and wrap after 4.29 s) and removed.
 
@@ -179,7 +193,7 @@ source/p4sim/
     ├── style.css         shared design tokens (light/dark), layout and components of all pages
     ├── main.js           theme toggle, copy buttons on code blocks, tabs
     ├── inside.css        stage, player controls, chapter-specific marks, queue model
-    ├── inside.js         step player engine, the four chapters, the queue model
+    ├── inside.js         step player engine, the five chapters, the queue model (strict priority or PIFO)
     ├── p4sim-architecture.drawio.svg   architecture figure on the overview, a copy of P4sim's
     ├── p4sim-architecture.png          PNG export of it, for og:image
     └── favicon.svg
@@ -299,12 +313,12 @@ Each chapter is a `section.chapter` with a player:
 </div>
 ```
 
-Without JavaScript the step list is shown under the figure. With JavaScript the list is hidden, and the active step's title and text are copied into `.stage-caption`. SVG ids carry a prefix per chapter: `s1-` for the switch, `s2-` for the pipeline, `q-` for queues and `s3-` for custom headers.
+Without JavaScript the step list is shown under the figure. With JavaScript the list is hidden, and the active step's title and text are copied into `.stage-caption`. SVG ids carry a prefix per chapter: `s1-` for the switch (chapter 1), `s2-` for the pipeline (2), `q-` for queues (3), `p-` for the PIFO (4) and `s3-` for custom headers (5).
 
 ### The player engine (`inside.js`)
 
 - `defs` maps each `data-player` value to a chapter definition `{ reset(c), steps: [{ run(c), after(c) }] }`.
-- `run(c)` animates a step. `after(c)` sets the step's end state at once. Jumping to step *i* resets the stage, replays `after()` of steps 0 to *i*−1, then runs step *i*. The queue chapter is deterministic, so its `after` is its `run` executed instantly.
+- `run(c)` animates a step. `after(c)` sets the step's end state at once. Jumping to step *i* resets the stage, replays `after()` of steps 0 to *i*−1, then runs step *i*. The queue and PIFO chapters are deterministic, so their `after` is their `run` executed instantly; like the queue chapter, the PIFO chapter keeps its state (the PIFO, the finish times, V, the counts) in the player's `state`, which its `reset` fills again.
 - The context `c` provides these helpers:
   - `wait`, `tween`: timing; both can be aborted;
   - `add`, `rm`, `show`, `hide`: state classes;
@@ -329,6 +343,14 @@ Without JavaScript the step list is shown under the figure. With JavaScript the 
 - Port 1 sends one 1042-byte frame at a time (1000-byte payload plus UDP, IPv4 and Ethernet headers) at the chosen DataRate. When it is free, it takes the head of the highest queue (7 → 0) that is due, or waits for the earliest due time. There is no queue after the port (`TransferBufferSize` 0).
 - The model is drawn with `requestAnimationFrame` at 1 simulated second per real second, and pauses when it is off screen.
 
+With `QueueScheduler` set to "PIFO" the port has one PIFO instead of the eight queues, as `ns3::P4PifoScheduler` (`doc/switch.md`, PIFOs) with the program of `p4-pifo-stfq` and equal weights:
+
+- The ingress gives a packet of flow f the rank max(V, F[f]) and sets F[f] to rank + 1 (start-time fair queueing for packets of one size, `examples/p4src/stfq/stfq.p4`). V is the rank of the packet that left last.
+- A packet that would start more than `AHEAD` (30 packets) after V is dropped by the ingress, and F[f] stays. This is the role of `MAX_AHEAD` in `stfq.p4`, 30 000 in bytes × cost, which is about 14 packets of a weight-1 flow in `p4-pifo-stfq` (cost 2, 1042-byte frames). Without it, the dropped packets of a flow would move its finish time and the flow would lose its share.
+- The PIFO holds `QueueBufferSize` packets (the capacity slider) for the whole port. A full PIFO drops the packet with the largest rank (`DropPolicy` `LargestRank`): the arriving one if its rank is not smaller, else the last one in the PIFO. Equal ranks leave in the order they came.
+- The port takes the packet with the smallest rank when it is free. The queue-3 limit does not apply and is disabled. Changing the scheduler starts the model again with empty queues.
+- The table's "Dropped: queue" becomes "Dropped: rank" and counts both kinds of drop; the lanes show the whole PIFO and each flow's packets in it.
+
 Expected results of the presets, useful as a regression check after edits. Measured in the built-in browser after 12–14 s; the default link is 10 Mbps, about 1200 pps:
 
 | Preset | Settings | Delivered pps (flow 1 / 2 / 3) | Notes |
@@ -337,11 +359,12 @@ Expected results of the presets, useful as a regression check after edits. Measu
 | Rate-limit queue 3 | as default, queue 3 limited to 250 pps | 300 / 600 / 250 | queue 3 overflows and waits about 510 ms; the others below 1 ms |
 | Light load | 200 / 250 / 300 pps | 200 / 250 / 300 | queue delays below 0.5 ms |
 | Slower pipeline | as default, `SwitchRate` 1000 | 200 / 300 / 500 | the input buffer is full, waits about 128 ms and drops from every flow; the split follows the arrival times of the constant-rate flows, not the priorities; the output queues stay empty |
+| Fair queueing (PIFO) | as default, `QueueScheduler` PIFO | 300 / 450 / 450 | measured 2026-12-07: flow 1 sends less than its share and waits about 0.9 ms; flows 2 and 3 split the rest, keep 30 packets each in the PIFO (60 of 128) and wait about 66 ms; their extra packets (150 and 250 per second) are dropped by the ingress (`AHEAD`), so the PIFO never fills |
 
 ### Colours
 
 - Stage tokens (`--s-*`) are defined on `.stage, .sb-panel` in `inside.css`.
-- The three flows of chapter 3 use `--f1` `#3b82f6`, `--f2` `#d97706` and `--f3` `#0d9488`. This set passed a colour-blindness separation and contrast check on the dark stage (`#0a1018`) and on both page surfaces (`#ffffff`, `#121a23`). Keep this order. Flow packets also carry their number, so their identity never depends on colour alone.
+- The three flows of chapter 3 use `--f1` `#3b82f6`, `--f2` `#d97706` and `--f3` `#0d9488`. This set passed a colour-blindness separation and contrast check on the dark stage (`#0a1018`) and on both page surfaces (`#ffffff`, `#121a23`). Keep this order. Chapter 4 uses the same colours for its three flows. Flow packets also carry their number (in chapter 4 their rank, with the flow as a small `f1` tag above), so their identity never depends on colour alone.
 - Red (`--s-red`, `#ef4444`) means drops and waiting, and nothing else.
 
 ## Facts to keep in sync with P4sim
@@ -373,12 +396,19 @@ Overview and roadmap (checked against v2.2.0, `e128901`):
 | 24 test suites with 310 cases and what they check | `test/Readme.md`, release v2.3.0 |
 | Roadmap: the released cards follow the GitHub releases; the pages describe the latest release, so there is no "Next" card (on 2026-12-07 `main` had p4sim #149 and #150 after the tag, and #151 and #152 were open); "Later" and "Ideas" | GitHub releases, `doc/TODO.md` |
 
-Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapters 1 and 4 against `4f43a3f`; the rows on the default queues and the flow-table file against v2.2.0):
+Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapters 1 and 5 against `4f43a3f`; the rows on the default queues and the flow-table file against v2.2.0; chapter 4 and the 2.3 additions to chapters 1 to 3 against v2.3.0, `f8bd16f`):
 
 | Fact on the site | Source in p4sim |
 |---|---|
 | 8 priority queues per port by default; priority p → queue p; the highest index is served first; a full queue drops the new packet | `utils/p4-queue-scheduler.cc` (`P4StrictPriorityScheduler::Enqueue`), `utils/p4-queue.h` (`push_front`, `pop_back_for_port`) |
 | `QueueScheduler` can put a PIFO or a PIFO tree in place of the priority queues (V1model, PSA) | `doc/switch.md` (Queue schedulers) |
+| Switched-Ethernet ports are part of the switch, each a full-duplex `SwitchedEthernetChannel`, and the switch puts each frame on the wire; bridge ports (CSMA, P4 point-to-point) connect most easily to other ns-3 modules | `README.md` (Architectural Overview) |
+| `digest()` reports fields to the control plane; the digest callback of `P4Controller` fills the tables (`p4-l2-learning`); `LearningTable` fills a table inside the switch, with capacity and aging | `doc/examples.md`, `examples/p4-l2-learning.cc`, `README.md` (Switch Parameters), `doc/latency-model.md` |
+| `mark_to_drop()` sends to `DropPort` (511 by default); the pipeline core replicates as V1model since 2.3; a packet and its copies go back into the pipeline at most 4096 times at one point in time, further copies are dropped with a warning | `doc/switch.md`, `README.md` (Known Limitations), release v2.3.0 |
+| `ns3::P4PifoScheduler`: one PIFO per port; the program writes the rank into user metadata (`RankField`, default `rank`), read when the packet enters the queue; smallest rank first, equal ranks in arrival order; `QueueBufferSize` packets for the whole port; `DropPolicy` `LargestRank` (default) or `Arriving`; one rank for all is a FIFO, rank 7 − priority is strict priority | `doc/switch.md` (PIFOs) |
+| STFQ ranks: S = max(V, the flow's finish time), finish = S + length × cost, rank = S; V = the rank of the packet that left last; `MAX_AHEAD` 30000 | `examples/p4src/stfq/stfq.p4` |
+| `p4-pifo-stfq` shares 100 Mbps 25:25:50 % with weights 1:1:2, one FIFO about a third each; `p4-pifo-hpfq` and `p4-pifo-shaping` use PIFO trees, `p4-pifo-minrate` minimum rates with one PIFO | `doc/examples.md` |
+| `ns3::P4PifoTreeScheduler`: a tree of PIFOs per port (`Tree=root(a(a1,a2),b)`), a leaf and a rank per level from the program, a token bucket per node (`NodeRates=a:30Mbps`) | `doc/switch.md` (PIFO trees) |
 | The switch runs the flow-table file at start-up as the runtime CLI would | `README.md` (Architectural Overview) |
 | A port takes its next packet when it has sent its frame (`PortTxComplete`), from the highest queue whose head is due; the egress runs then; each port has its own state | `doc/event-driven-tm-scheduler.md`, `p4-core-v1model.cc` |
 | Queues have no rate unless one is set (`set_queue_rate`, `SetEgressPriorityQueueRate`); send = max(now, previous send + 1 / rate) | `utils/p4-queue.h`, `doc/switch.md` |
