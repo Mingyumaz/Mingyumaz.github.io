@@ -367,7 +367,30 @@
           c.text("s1-h2-sub", "received ✓");
           c.add("s1-h2-sub", "changed");
           await c.wait(1200);
-        }
+        },
+        after: function (c) { c.hide("s1-pkt"); c.text("s1-h2-sub", "received ✓"); }
+      },
+      { // 06 a digest reports Host 1; the controller adds its rule
+        run: async function (c) {
+          c.add("s1-table");
+          c.add("s1-thrift", "on-violet");
+          c.add("s1-ctrlmsg", "on-violet");
+          c.text("s1-cmd", "digest: 10.1.1.1 on port 0");
+          c.show("s1-cmd");
+          c.place("s1-msg", "s1-p-dig", 0);
+          await c.wait(300);
+          await c.move("s1-msg", "s1-p-dig", 1700);
+          c.add("s1-ctrl", "on-violet");
+          c.add("s1-ctrlwire", "on-violet");
+          await c.wait(500);
+          c.text("s1-cmd", "table_add ipv4_nhop 10.1.1.1 → port 0");
+          await c.move("s1-msg", "s1-p-learn", 1700);
+          c.hide("s1-msg");
+          c.show("s1-row1g");
+          c.add("s1-row1", "new");
+          await c.wait(1200);
+        },
+        after: function (c) { c.show("s1-row1g"); }
       }
     ]
   };
@@ -871,6 +894,191 @@
   chapterQueues.steps.forEach(function (s) { s.after = s.run; });
 
   // ======================================================================
+  // Chapter 4: a PIFO in place of the priority queues
+  // P4PifoScheduler (doc/switch.md, "PIFOs"): the switch reads the rank from
+  // the user metadata when the packet enters the queue; the port sends the
+  // smallest rank first, equal ranks in the order they came; a full PIFO
+  // drops the largest rank (DropPolicy LargestRank). The ranks are those of
+  // start-time fair queueing for packets of one size and equal weights:
+  // rank = max(V, finish of the flow), finish = rank + 1, and V becomes the
+  // rank of the packet that leaves.
+  // ======================================================================
+  var PY = 270;                                               // the PIFO's lane
+  function pSlotX(j) { return 674 - j * 26; }                 // j-th packet from the head
+  function pMake(f, rank) {
+    var g = document.createElementNS(SVGNS, "g");
+    g.setAttribute("class", "qp f" + f);
+    var r = document.createElementNS(SVGNS, "rect");
+    [["x", "-8.5"], ["y", "-6"], ["width", "17"], ["height", "12"], ["rx", "3"]].forEach(function (a) { r.setAttribute(a[0], a[1]); });
+    var t = document.createElementNS(SVGNS, "text");
+    t.setAttribute("y", "3");
+    t.setAttribute("text-anchor", "middle");
+    t.textContent = String(rank);
+    var tag = document.createElementNS(SVGNS, "text");      // the flow, so it never depends on colour alone
+    tag.setAttribute("class", "qf");
+    tag.setAttribute("y", "-9");
+    tag.setAttribute("text-anchor", "middle");
+    tag.textContent = "f" + f;
+    g.appendChild(r);
+    g.appendChild(t);
+    g.appendChild(tag);
+    g._f = f;
+    g._rank = rank;
+    $("p-pkts").appendChild(g);
+    return g;
+  }
+  // slide the packets in the PIFO to their slots (packets still flying in keep flying)
+  function pLane(c, ms) {
+    var items = [];
+    c.p.state.pifo.forEach(function (el, j) {
+      if (!el._flying) items.push({ el: el, from: el._x, to: pSlotX(j) });
+    });
+    return c.tween(ms, function (t) {
+      items.forEach(function (it) { qPos(it.el, it.from + (it.to - it.from) * t, PY); });
+    });
+  }
+  function pDropEl(c, el, why) {
+    var st = c.p.state, x = el._x;
+    el.classList.add("drop");
+    st.drop++;
+    c.text("p-drop", "✕ " + st.drop + " dropped: " + why);
+    c.show("p-drop");
+    return c.tween(600, function (u) {
+      qPos(el, x, PY + 18 * u);
+      el.style.opacity = String(1 - u);
+    }).then(function () { el.remove(); });
+  }
+  // a packet of flow f: the ingress gives it a rank, and it goes into the PIFO
+  function pArrive(c, f, ms) {
+    var st = c.p.state, q = st.pifo;
+    var rank = Math.max(st.V, st.F[f]);
+    st.F[f] = rank + 1;
+    c.text("p-f" + f, "flow " + f + " finish = " + st.F[f]);
+    c.add("p-r" + f, "hit");
+    c.text("p-m1", "meta.rank = " + rank + "   (flow " + f + ")");
+    c.add("p-m1", "changed");
+    var el = pMake(f, rank), victim = null, dropArriving = false;
+    qPos(el, 96, PY);
+    if (q.length >= st.cap) {
+      if (rank < q[q.length - 1]._rank) victim = q.pop();   // LargestRank
+      else dropArriving = true;
+    }
+    var j = q.length;
+    for (var k = 0; k < q.length; k++) { if (q[k]._rank > rank) { j = k; break; } }
+    if (!dropArriving) q.splice(j, 0, el);
+    el._flying = true;
+    var moves = [pLane(c, 300)];
+    if (victim) moves.push(pDropEl(c, victim, "rank " + victim._rank + " of flow " + victim._f + ", the largest"));
+    var dest = dropArriving ? pSlotX(q.length) : pSlotX(j);
+    moves.push(qFly(c, el, [[96, PY], [330, PY], [352, PY], [dest, PY]], ms).then(function () {
+      el._flying = false;
+      c.rm("p-r" + f, "hit");
+      if (dropArriving) return pDropEl(c, el, "rank " + rank + ", the largest");
+      return pLane(c, 160);
+    }));
+    return Promise.all(moves);
+  }
+  function pStagger(c, flows, gap, ms) {
+    return Promise.all(flows.map(function (f, i) {
+      return c.wait(i * gap).then(function () { return pArrive(c, f, ms); });
+    }));
+  }
+  // the port has sent its frame and takes the head of the PIFO
+  async function pServe(c) {
+    var st = c.p.state, el = st.pifo.shift();
+    if (!el) return;
+    st.V = el._rank;
+    c.text("p-v", "virtual time V = " + st.V);
+    c.add("p-v", "changed");
+    c.add("p-port");
+    var lane = pLane(c, 320);
+    var fly = qFly(c, el, [[el._x, PY], [700, PY], [758, PY]], 600).then(function () {
+      return qFly(c, el, [[758, PY], [830, PY]], 400);
+    }).then(function () {
+      el.remove();
+      st.cnt[el._f]++;
+      c.text("p-c" + el._f, "flow " + el._f + ": " + st.cnt[el._f]);
+      c.add("p-c" + el._f, "changed");
+    });
+    st.flights.push(lane.catch(noop), fly.catch(noop));
+    await c.wait(700);
+    c.rm("p-port");
+  }
+  async function pServeN(c, n) {
+    var st = c.p.state;
+    for (var i = 0; i < n; i++) await pServe(c);
+    var f = st.flights;
+    st.flights = [];
+    await Promise.all(f);
+    if (c.sig.aborted) throw ABORT;
+  }
+
+  // Each step is deterministic, so its end state is simply the step run instantly.
+  var chapterPifo = {
+    reset: function (c) {
+      var st = c.p.state;
+      $("p-pkts").textContent = "";
+      st.pifo = []; st.F = [0, 0, 0, 0]; st.V = 0; st.cap = Infinity;
+      st.drop = 0; st.cnt = [0, 0, 0, 0]; st.flights = [];
+    },
+    steps: [
+      { // 01 the ingress computes a rank
+        run: async function (c) {
+          lit(c, ["p-h0", "p-ing"]);
+          await c.wait(300);
+          await pArrive(c, 1, 1400);
+          await c.wait(900);
+        }
+      },
+      { // 02 push in by rank: flow 1's burst, then flows 2 and 3 with rank 0
+        run: async function (c) {
+          lit(c, ["p-pifo"]);
+          await pStagger(c, [1, 1, 1], 380, 1100);
+          await c.wait(300);
+          await pStagger(c, [2, 3], 600, 1300);
+          await c.wait(1100);
+        }
+      },
+      { // 03 the smallest rank leaves first
+        run: async function (c) {
+          lit(c, ["p-port"]);
+          await pServeN(c, 3);
+          await c.wait(800);
+        }
+      },
+      { // 04 fair queueing: the flows take turns
+        run: async function (c) {
+          lit(c, ["p-ing", "p-pifo"]);
+          await pStagger(c, [2, 3], 400, 1100);
+          await pServeN(c, 3);
+          await c.wait(900);
+        }
+      },
+      { // 05 a full PIFO drops the largest rank
+        run: async function (c) {
+          lit(c, ["p-pifo"]);
+          c.p.state.cap = 6;
+          c.show("p-cap");
+          await c.wait(400);
+          await pStagger(c, [1, 1, 1, 1], 300, 1000);
+          await c.wait(300);
+          await pArrive(c, 2, 1100);
+          await pArrive(c, 3, 1100);
+          await c.wait(1100);
+        }
+      },
+      { // 06 a tree of PIFOs
+        run: async function (c) {
+          lit(c, ["p-pifo"]);
+          c.show("p-tree");
+          await c.wait(2600);
+        }
+      }
+    ]
+  };
+  chapterPifo.steps.forEach(function (s) { s.after = s.run; });
+
+  // ======================================================================
   // Chapter 4: custom headers
   // ======================================================================
   var LAYOUTS = {
@@ -1066,13 +1274,15 @@
   var LINKS = [1, 2, 5, 10, 20, 50, 100, 1000];               // Mbps
   var FRAME_BITS = (1000 + 8 + 20 + 14) * 8;                 // 1000-byte payload + UDP, IPv4, Ethernet
   var IN_CAP = 128, BIN = 0.2, NBINS = 50;                    // 50 bins of 0.2 s = the last 10 s
+  var AHEAD = 30;   // packets a flow may start ahead of V; stfq.p4's MAX_AHEAD (30000 bytes x cost) is about 14 packets of a weight-1 flow
   var CW = 560, CX0 = 44, CX1 = 478, CY0 = 12, CY1 = 176;     // chart geometry (viewBox 560 x 206)
-  var BASE = { r1: 300, r2: 600, r3: 700, sw: 0, cap: 128, lim: false, limr: 250, link: 3 };
+  var BASE = { r1: 300, r2: 600, r3: 700, sw: 0, cap: 128, lim: false, limr: 250, link: 3, sched: "strict" };
   var PRESETS = {
     starve: { note: "Port 1's 10 Mbps link sends about 1200 packets per second; the flows offer 1600. Strict priority serves all 700 of flow 3 and the remaining 500 of flow 2's 600; flow 1 gets nothing, so queue 1 fills up and drops every new packet." },
     limit: { lim: true, note: "Queue 3 may send only 250 packets per second. Whenever its next packet is not due yet, port 1 takes a lower queue: flows 2 and 1 now get all they offer, while queue 3 overflows." },
     light: { r1: 200, r2: 250, r3: 300, note: "750 packets per second is well below the 1200 that port 1 can send. A packet waits at most for the frame on the wire and the few packets just before it, the queues stay almost empty, and priority hardly matters." },
-    pipe: { sw: 1000, note: "SwitchRate 1000 makes the pipeline slower than the link. The packets now wait in the input buffer, in arrival order and without priorities, and a full buffer drops whatever arrives: flow 3 loses packets too, and how many each flow keeps depends on when its packets arrive, not on its priority. The output queues stay almost empty." }
+    pipe: { sw: 1000, note: "SwitchRate 1000 makes the pipeline slower than the link. The packets now wait in the input buffer, in arrival order and without priorities, and a full buffer drops whatever arrives: flow 3 loses packets too, and how many each flow keeps depends on when its packets arrive, not on its priority. The output queues stay almost empty." },
+    fair: { sched: "pifo", note: "The flows of the default scenario, with a PIFO and the ranks of fair queueing (chapter 4). Flow 1 sends less than its share and gets all its 300 packets per second; flows 2 and 3 split the rest, about 450 each. Their extra packets are dropped by the ingress when they run too far ahead of the virtual time, as MAX_AHEAD does in p4-pifo-stfq, so the PIFO never fills." }
   };
   var CUSTOM_NOTE = "Your own settings: watch where packets wait, where they are dropped and how long they wait.";
 
@@ -1104,21 +1314,24 @@
       var row = el("div", "sb-lane" + (rowCls ? " " + rowCls : ""));
       var track = el("span", "sb-track"), fill = el("span", "sb-fill" + (fillCls ? " " + fillCls : ""));
       var val = el("span", "sb-val");
+      var lab = el("span", "", label);
       track.appendChild(fill);
-      row.appendChild(el("span", "", label));
+      row.appendChild(lab);
       row.appendChild(track);
       row.appendChild(val);
       lanesBox.appendChild(row);
-      return { fill: fill, val: val };
+      return { row: row, lab: lab, fill: fill, val: val };
     }
     var inLane = addLane("in", "", "in");
     for (var k = 7; k >= 0; k--) lanes[k] = addLane("q" + k, k >= 1 && k <= 3 ? "f" + k : "");
 
-    var legend = root.querySelector(".sb-legend");
+    // the labels that name the queue of a flow, which the PIFO does not have
+    var legend = root.querySelector(".sb-legend"), legendText = [], rowText = [];
     [1, 2, 3].forEach(function (f) {
       var li = el("li");
       li.appendChild(keyEl(f));
-      li.appendChild(document.createTextNode("Flow " + f + " · q" + f));
+      legendText[f] = document.createTextNode("Flow " + f + " · q" + f);
+      li.appendChild(legendText[f]);
       legend.appendChild(li);
     });
     var refLi = el("li");
@@ -1126,11 +1339,13 @@
     refLi.appendChild(document.createTextNode("port 1 line rate"));
     legend.appendChild(refLi);
 
+    var qDropTh = root.querySelector(".sb-table thead th:nth-child(5)");   // "Dropped: queue"
     var tbody = root.querySelector(".sb-table tbody"), cells = [];
     [1, 2, 3].forEach(function (f) {
       var tr = el("tr"), first = el("td");
       first.appendChild(keyEl(f));
-      first.appendChild(document.createTextNode("Flow " + f + " · :" + (1000 + 1000 * f) + " → q" + f));
+      rowText[f] = document.createTextNode("Flow " + f + " · :" + (1000 + 1000 * f) + " → q" + f);
+      first.appendChild(rowText[f]);
       tr.appendChild(first);
       cells[f] = [];
       for (var i = 0; i < 6; i++) { var td = el("td"); tr.appendChild(td); cells[f].push(td); }
@@ -1151,7 +1366,19 @@
       P.lim = inp("lim").checked;
       P.limr = +inp("limr").value;
       P.link = LINKS[+inp("link").value];
-      inp("limr").disabled = !P.lim;
+      P.sched = inp("sched").value;
+      var pifo = P.sched === "pifo";
+      inp("lim").disabled = pifo;                // a PIFO has no queue 3 to limit
+      inp("limr").disabled = !P.lim || pifo;
+      for (var g = 1; g <= 3; g++) {
+        var flowName = "Flow " + g + " · :" + (1000 + 1000 * g) + (pifo ? "" : " → q" + g);
+        legendText[g].textContent = "Flow " + g + (pifo ? "" : " · q" + g);
+        rowText[g].textContent = flowName;
+        inp("r" + g).parentNode.querySelector(".sb-name").lastChild.textContent = flowName;
+      }
+      qDropTh.textContent = pifo ? "Dropped: rank" : "Dropped: queue";
+      if (pifo) qDropTh.title = "Dropped by the ingress for starting too far ahead of the virtual time (MAX_AHEAD), or by a full PIFO (DropPolicy LargestRank)";
+      else qDropTh.removeAttribute("title");
       for (var f = 1; f <= 3; f++) out("r" + f, P.rate[f] + " pps");
       out("sw", P.sw ? P.sw + " pps" : "0 = no limit");
       out("cap", P.cap + " packets");
@@ -1168,6 +1395,7 @@
       Object.keys(BASE).forEach(function (key) { v[key] = p[key] !== undefined ? p[key] : BASE[key]; });
       ["r1", "r2", "r3", "sw", "cap", "limr", "link"].forEach(function (key) { inp(key).value = v[key]; });
       inp("lim").checked = v.lim;
+      inp("sched").value = v.sched;
       read();
       restart();
       setPreset(name);
@@ -1182,7 +1410,8 @@
         now: 0, next: [Infinity, 0, 0, 0],
         inq: [], pipeFree: 0, pipeEvt: Infinity,
         q: [], last: [], busy: false, txCur: null, txDone: Infinity, retry: Infinity,
-        inDrop: [0, 0, 0, 0], drop: [0, 0, 0, 0], bins: [], cur: newBin(0)
+        inDrop: [0, 0, 0, 0], drop: [0, 0, 0, 0], bins: [], cur: newBin(0),
+        pifo: [], V: 0, F: [0, 0, 0, 0]   // the PIFO, its virtual time, each flow's finish
       };
       for (var k = 0; k < 8; k++) { S.q.push([]); S.last.push(-Infinity); }
       for (var f = 1; f <= 3; f++) S.next[f] = P.rate[f] > 0 ? f * 0.0003 : Infinity;
@@ -1197,8 +1426,27 @@
         chartDirty = true;
       }
     }
+    // PIFO: the ingress gives the packet the rank of start-time fair queueing
+    // (one size, equal weights, as in chapter 4); as stfq.p4 (MAX_AHEAD), it
+    // drops a packet that would start more than AHEAD after V, without moving
+    // the flow's finish time. The packet goes in after the packets of a smaller
+    // or equal rank; a full PIFO drops the largest rank.
+    function toPifo(p) {
+      var f = p.f, q = S.pifo, rank = Math.max(S.V, S.F[f]);
+      if (rank - S.V > AHEAD) { S.drop[f]++; return; }
+      S.F[f] = rank + 1;
+      if (q.length >= P.cap) {
+        if (rank >= q[q.length - 1].rank) { S.drop[f]++; return; }
+        S.drop[q.pop().f]++;
+      }
+      var lo = 0, hi = q.length;
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (q[mid].rank <= rank) lo = mid + 1; else hi = mid; }
+      q.splice(lo, 0, { f: f, enq: S.now, rank: rank });
+      tryPort();
+    }
     // the pipeline hands the packet to its output queue (tail drop)
     function toQueue(p) {
+      if (P.sched === "pifo") { toPifo(p); return; }
       var k = p.f, q = S.q[k];
       if (q.length >= P.cap) { S.drop[k]++; return; }
       var due = Math.max(S.now, S.last[k] + 1 / queueRate(k));
@@ -1229,20 +1477,29 @@
       }
     }
     // port 1 is free: it takes the head of the highest due queue, or waits
+    function startTx(p) {
+      S.cur.d[p.f] += S.now - p.enq;
+      S.cur.dn[p.f]++;
+      S.busy = true;
+      S.txCur = p;
+      S.txDone = S.now + FRAME_BITS / (P.link * 1e6);
+      S.retry = Infinity;
+    }
     function tryPort() {
       if (S.busy) return;
+      if (P.sched === "pifo") {
+        if (!S.pifo.length) return;
+        var head = S.pifo.shift();
+        S.V = head.rank;                       // the virtual time follows the packet that leaves
+        startTx(head);
+        return;
+      }
       var next = Infinity;
       for (var k = 7; k >= 0; k--) {
         var q = S.q[k];
         if (!q.length) continue;
         if (q[0].due <= S.now + 1e-12) {
-          var p = q.shift();
-          S.cur.d[p.f] += S.now - p.enq;
-          S.cur.dn[p.f]++;
-          S.busy = true;
-          S.txCur = p;
-          S.txDone = S.now + FRAME_BITS / (P.link * 1e6);
-          S.retry = Infinity;
+          startTx(q.shift());
           return;
         }
         next = Math.min(next, q[0].due);
@@ -1287,11 +1544,17 @@
       inLane.fill.style.width = Math.min(100, m / IN_CAP * 100) + "%";
       inLane.val.textContent = m + " / " + IN_CAP;
       inLane.val.classList.toggle("full", m >= IN_CAP);
+      var pifo = P.sched === "pifo", per = [0, 0, 0, 0];
+      if (pifo) S.pifo.forEach(function (p) { per[p.f]++; });
       for (var k = 0; k < 8; k++) {
-        var n = S.q[k].length;
+        // PIFO: the top lane is the PIFO, lanes 1 to 3 show each flow's packets in it
+        var n = pifo ? (k === 7 ? S.pifo.length : per[k]) : S.q[k].length;
+        var shown = !pifo || k === 7 || (k >= 1 && k <= 3);
+        lanes[k].row.style.display = shown ? "" : "none";
+        lanes[k].lab.textContent = pifo ? (k === 7 ? "PIFO" : "f" + k) : "q" + k;
         lanes[k].fill.style.width = Math.min(100, n / P.cap * 100) + "%";
         lanes[k].val.textContent = n + " / " + P.cap;
-        lanes[k].val.classList.toggle("full", n >= P.cap);
+        lanes[k].val.classList.toggle("full", (pifo ? S.pifo.length : n) >= P.cap);
       }
       clockEl.textContent = "t = " + S.now.toFixed(1) + " s";
       if (chartDirty) { chartDirty = false; drawChart(); }
@@ -1301,7 +1564,7 @@
     function drawTable() {
       var r = recent();
       for (var f = 1; f <= 3; f++) {
-        var c = cells[f], q = S.q[f];
+        var c = cells[f], q = P.sched === "pifo" ? S.pifo.filter(function (p) { return p.f === f; }) : S.q[f];
         c[0].textContent = P.rate[f] + " pps";
         c[1].textContent = r.secs ? Math.round(r.n[f] / r.secs) + " pps" : "–";
         c[2].textContent = S.inDrop[f].toLocaleString("en-US");
@@ -1423,8 +1686,9 @@
     });
     form.addEventListener("submit", function (e) { e.preventDefault(); });
     form.addEventListener("input", function () {
-      var oldRate = P.rate.slice();
+      var oldRate = P.rate.slice(), oldSched = P.sched;
       read();
+      if (P.sched !== oldSched) restart();   // another scheduler: start again with empty queues
       for (var f = 1; f <= 3; f++) {
         if (P.rate[f] <= 0) S.next[f] = Infinity;
         else if (S.next[f] === Infinity || P.rate[f] !== oldRate[f]) S.next[f] = S.now + 1 / P.rate[f];
@@ -1472,7 +1736,7 @@
   }
 
   // ---------- wire up ----------
-  var defs = { "switch": chapterSwitch, pipeline: chapterPipeline, queues: chapterQueues, headers: chapterHeaders };
+  var defs = { "switch": chapterSwitch, pipeline: chapterPipeline, queues: chapterQueues, pifo: chapterPifo, headers: chapterHeaders };
   Array.prototype.forEach.call(document.querySelectorAll("[data-player]"), function (root) {
     var def = defs[root.getAttribute("data-player")];
     if (!def) return;
