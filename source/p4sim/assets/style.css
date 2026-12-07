@@ -447,8 +447,8 @@ td code, th code { white-space: nowrap; }
 .timeline { list-style: none; margin: 0; padding: 0; position: relative; }
 .timeline::before {
   content: ""; position: absolute; left: 19px; top: 24px; bottom: 24px; width: 2px;
-  /* the stops follow the roadmap: green beside the released cards (the last ends at 80-83 %), violet at Later (planned), then Ideas */
-  background: linear-gradient(var(--accent) 78%, var(--violet) 82%, var(--border));
+  /* the stops follow the roadmap: green beside the released cards (the last ends at 87-90 %), violet at Later (planned), then Ideas */
+  background: linear-gradient(var(--accent) 85%, var(--violet) 87%, var(--border));
 }
 .release { position: relative; padding-left: 60px; margin-bottom: 20px; }
 .release-dot {

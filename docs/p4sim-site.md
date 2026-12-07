@@ -9,9 +9,28 @@ The P4sim project site is a hand-written static sub-site of this Hexo blog. This
 | Source | [`source/p4sim/`](../source/p4sim/) in this repository |
 | Generator | Hexo 8.1.2 with the Fluid theme; `source/p4sim/**` is copied as is (`skip_render`) |
 | Publishing | [`.github/workflows/pages.yml`](../.github/workflows/pages.yml), on every push to `main` |
-| Project | [RoboNets-Dresden/p4sim](https://github.com/RoboNets-Dresden/p4sim); overview and roadmap last checked against release v2.2.0 (`e128901`, also `main` on 2026-12-03) |
+| Project | [RoboNets-Dresden/p4sim](https://github.com/RoboNets-Dresden/p4sim); overview and roadmap last checked against release v2.3.0 (`f8bd16f`, 2026-12-06) |
 
 ## Change log
+
+### 2026-12-07 · P4sim 2.3
+
+Brings the overview and the roadmap up to [release v2.3.0](https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.3.0) (published 2026-12-06, tag on `f8bd16f`). The release notes and the README, `doc/examples.md`, `doc/getting-started.md`, `doc/switch.md`, `doc/installation.md`, `doc/performance.md`, `test/Readme.md` and `doc/TODO.md` of the tag are the sources. `main` already has p4sim pull requests #149 and #150, and #151 and #152 are open; none of them is on the pages, which describe the release only, so the roadmap has no "Next" card.
+
+- Overview:
+  - hero: release v2.3.0;
+  - features: the pipeline core replicates packets as V1model; `./ns3 build` compiles the P4 programs in `scratch/`; V1model's direct meters count simulation time with the BMv2 that `install.sh` builds; a mirroring session can go to a port and a multicast group; "Built for scale" names the field fast path (fat trees 1.3 times as fast), `NS3_PROFILE=release` and fat trees with 500 switches;
+  - architecture table: the pipeline core with replication, example `p4-multicast --arch=3`;
+  - get started, step 4: the copies go to `scratch/my-switch/`, and the build compiles `my.p4`, as in `doc/getting-started.md` of the tag;
+  - workflow: `./ns3 build` compiles a program in `scratch/`; attribute table: new `DropPort`;
+  - examples: 42, with `p4-int` (under "Queues & telemetry") and `p4-pifo-minrate` (under "Scheduling & AQM"); `p4-multicast` names `--arch=3`;
+  - testing: 24 suites with 310 cases; drop ports under "Packets"; scope: the pipeline core has no output queues and replicates, the 4096-pass limit, direct meters on simulation time with the patched BMv2, the open-file limit raised by P4sim;
+  - roadmap cards: v2.2, v2.3, Later, Ideas; v2.1 is on the roadmap page only.
+- Roadmap: a v2.3 card from the release notes (highlights, fixes, changed behaviour). "Later" loses the items that shipped (replication in the pipeline core, direct meters, token buckets per port, the minimum-rate example, field lookups once per program, the file-descriptor limit) and keeps what `doc/TODO.md` still lists: a CLI command for the PIFO-tree buckets, one frame copy less, the last CLI-only flow-table commands, and the BMv2 fixes for upstream, now with the meter clock, the field fast path and action profiles. "Ideas" loses the drop port and the port-and-group mirroring session.
+- `style.css`: the timeline stops move to 85 / 87 %: the v2.3 card ends at 87 % of the line at 1280 px and at 90 % at 375 px, the Later dot is at 88 and 90.5 %, Ideas at 94 and 95.5 %. Move them again when a release is added.
+- Inside the switch: unchanged; its chapters describe the default path, which 2.3 did not change.
+- Unchanged, as `git diff v2.2.0 v2.3.0` shows: the architecture figure and the files shown in the code tabs. `doc/tutorials.md` changed only in how to run your own solution (now from `scratch/`).
+- Open items: the question about the width of the queueing timestamps is answered (`doc/switch.md`: `enq_timestamp` and `deq_timedelta` are 32 bits and wrap after 4.29 s) and removed.
 
 ### 2026-12-03 · P4sim 2.2
 
@@ -333,23 +352,26 @@ Overview and roadmap (checked against v2.2.0, `e128901`):
 
 | Fact on the site | Source in p4sim |
 |---|---|
-| Latest release v2.2.0; its highlights, fixes, changed behaviour; 24 suites with 271 cases (2.1: 21 with 167), 40 examples (2.1: 32) | GitHub release v2.2.0 (published 2026-12-03) |
+| Latest release v2.3.0; its highlights, fixes, changed behaviour; 24 suites with 310 cases (2.2: 271), 42 examples (2.2: 40) | GitHub release v2.3.0 (published 2026-12-06) |
+| Release v2.2.0 and its highlights, fixes, changed behaviour; 24 suites with 271 cases (2.1: 21 with 167), 40 examples (2.1: 32) | GitHub release v2.2.0 (published 2026-12-03) |
 | Release v2.1.0 and its highlights, fixes, changed interface; 154 of p4c's 221 BMv2 STF programs match BMv2 | GitHub release v2.1.0 (published 2026-11-28) |
 | Release v2.0.0 and its highlights, breaking changes, 18 suites (1.0: 6), 23 examples | GitHub release v2.0.0 |
-| ns-3.39 to ns-3.49, tested with ns-3.39 and ns-3.49 and BMv2 1.15.8; CI tests both | `README.md` (Installation), release v2.2.0 |
+| ns-3.39 to ns-3.49, tested with ns-3.39 and ns-3.49 and BMv2 1.15.8; CI tests both | `README.md` (Installation), release v2.3.0 |
+| `./ns3 build` compiles the P4 programs in `scratch/`; get started step 4 works in `scratch/my-switch/` | `doc/getting-started.md` (2, 3), release v2.3.0 |
 | Installation: `install.sh` (about 6 minutes on 16 cores), Docker, step by step, VM; no `P4SIM_DIR` | `README.md`, `doc/installation.md` |
 | Two kinds of port: switched-Ethernet ports recommended and closer to a real port; bridge ports connect most easily to other ns-3 modules | `README.md` (Architectural Overview, Switch ports) |
 | Architecture figure: `assets/p4sim-architecture.drawio.svg` is a byte-for-byte copy of P4sim's; the PNG is its draw.io export (`draw.io --export --format png --scale 2 --border 10`, 2408 × 1482) | `doc/figures/p4sim-architecture.drawio.svg` |
-| PSA and PNA externs `Counter`, `Meter`, `Hash`, `InternetChecksum`, `Random`; `P4Controller` on V1model, PSA and PNA; random numbers and meters on the ns-3 seed and clock, V1model direct meters on the wall clock | `README.md` (Key Features, Known Limitations), release v2.1.0 |
-| Attributes and defaults: `SwitchRate` 0, `PipelineDelay` 0, `TransferBufferSize` 0, buffers 128, `BmLogLevel` `off`, `ThriftPort` 0, `FlowTableLoader` `Auto`, `StartThriftServer` false, `QueueScheduler` `ns3::P4StrictPriorityScheduler`, `TargetProfile` empty | `model/p4-switch-net-device.cc`, `README.md` (Switch Parameters) |
+| PSA and PNA externs `Counter`, `Meter`, `Hash`, `InternetChecksum`, `Random`; `P4Controller` on V1model, PSA and PNA; random numbers and meters on the ns-3 seed and clock; V1model direct meters on simulation time with the BMv2 that `install.sh` and the `Dockerfile` build, on the wall clock otherwise | `README.md` (Key Features, Known Limitations), releases v2.1.0 and v2.3.0 |
+| Attributes and defaults: `SwitchRate` 0, `PipelineDelay` 0, `TransferBufferSize` 0, buffers 128, `BmLogLevel` `off`, `ThriftPort` 0, `FlowTableLoader` `Auto`, `StartThriftServer` false, `QueueScheduler` `ns3::P4StrictPriorityScheduler`, `TargetProfile` empty, `DropPort` 511 (V1model and the pipeline core) | `model/p4-switch-net-device.cc`, `README.md` (Switch Parameters), `doc/switch.md` |
+| A mirroring session can send its clones to a port and a multicast group at once (`AddMirroringSession(session, port, group)`) | `doc/switch.md`, release v2.3.0 |
 | The switch runs the flow-table file in the process; a file with a command that only the CLI knows goes to the CLI; the Thrift server starts with `StartThriftServer` or a CLI | `README.md` (Architectural Overview, Switch Parameters, Known Limitations), release v2.2.0 |
 | Queue schedulers: strict priority (default), PIFO, PIFO tree with shaping and a token bucket and backlog limit per node; V1model and PSA, not with `EnableVoqFabric` | `README.md` (Switch Parameters), `doc/switch.md` (Queue schedulers), release v2.2.0 (Known limitations) |
 | Target profiles `tofino-like` and `cut-through-reference`, learning tables; cut-through only with V1model, switched-Ethernet ports and no buffer | `doc/latency-model.md`, `README.md` (Switch Parameters, Known Limitations) |
-| Speed: a k=16 fat tree (320 switches, 1024 hosts) starts in 3.9 s instead of 228 s; the BMv2 log patch makes runs 1.4 to 1.7 times as fast; V1model field lookups save 6.6 % (one switch) and 12 to 14 % (fat trees); about 330 switches per 1024 file descriptors | `doc/performance.md`, release v2.2.0, `README.md` (Known Limitations) |
-| `P4SwitchArch` 0–3; the pipeline core has no output queue and no packet replication | `README.md` (Supported P4 Architectures) |
-| 40 examples and their descriptions; ten follow the p4lang tutorials | `doc/examples.md`, `doc/tutorials.md`, `test/examples-to-run.py` |
-| 24 test suites with 271 cases and what they check | `test/Readme.md` |
-| Roadmap: a "Next" card only for open p4sim pull requests or commits in `v2.2.0..main` (none on 2026-12-03); "Later" and "Ideas" | open p4sim pull requests, `git log v2.2.0..main`, `doc/TODO.md` |
+| Speed: a k=16 fat tree (320 switches, 1024 hosts) starts in 3.9 s instead of 228 s; the BMv2 log patch makes runs 1.4 to 1.7 times as fast, the field fast path fat trees another 1.3 times; `NS3_PROFILE=release`; P4sim raises the open-file limit, so fat trees with k=20 (500 switches) run | `doc/performance.md`, releases v2.2.0 and v2.3.0, `README.md` (Known Limitations) |
+| `P4SwitchArch` 0–3; the pipeline core has no output queue and replicates as V1model (multicast, clones, resubmit, recirculation); at most 4096 passes at one point in time | `README.md` (Supported P4 Architectures, Known Limitations), `doc/switch.md` |
+| 42 examples and their descriptions; ten follow the p4lang tutorials | `doc/examples.md`, `doc/tutorials.md`, `test/examples-to-run.py` |
+| 24 test suites with 310 cases and what they check | `test/Readme.md`, release v2.3.0 |
+| Roadmap: the released cards follow the GitHub releases; the pages describe the latest release, so there is no "Next" card (on 2026-12-07 `main` had p4sim #149 and #150 after the tag, and #151 and #152 were open); "Later" and "Ideas" | GitHub releases, `doc/TODO.md` |
 
 Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapters 1 and 4 against `4f43a3f`; the rows on the default queues and the flow-table file against v2.2.0):
 
@@ -375,5 +397,4 @@ Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapter
 - **Optional**: a short explainer video built from the animations (deferred).
 - **Questions for the P4sim code** (found while writing the page; they are not website bugs):
   - The `utils/p4-queue.h` comment says priority 0 is the highest, but the code serves 7 first.
-  - Queueing timestamps are in nanoseconds, while simple_switch uses microseconds. If the v1model fields are 32-bit, they wrap after about 4.3 s (to verify).
   - `P4Controller` offers no queue rate or depth calls.

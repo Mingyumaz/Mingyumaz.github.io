@@ -162,6 +162,30 @@
         </article>
       </li>
 
+      <li class="release done" id="v2-3">
+        <span class="release-dot" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+        <article class="release-card">
+          <div class="release-head">
+            <span class="release-ver">v2.3</span>
+            <span class="status st-done">Released</span>
+            <span class="release-when">December 2026</span>
+          </div>
+          <h2>Replication on the pipeline core, more commands in the process, and speed</h2>
+          <ul>
+            <li><strong>Replication on the pipeline core</strong> (<code>P4SwitchArch</code> 3): simple_switch's packet replication engine, with multicast groups and LAGs, ingress and egress clones, resubmit and recirculation, and the mirroring commands of the runtime CLI. A V1model program that floods, such as L2 learning or the p4lang <code>multicast</code> tutorial, now sends its copies.</li>
+            <li><strong>More runtime CLI commands in the process:</strong> the flow-table loader runs 23 more commands, among them <code>table_modify</code>, <code>table_delete</code>, the action-profile and action-selector commands, <code>counter_reset</code>, <code>register_reset</code> and four multicast commands. A flow table with them no longer starts the Python CLI (about 85 ms per switch).</li>
+            <li><strong>Drop port and mirroring:</strong> <code>DropPort</code> gives each V1model or pipeline-core switch its own drop port, as <code>simple_switch --drop-port</code> does. <code>AddMirroringSession(sessionId, egressPort, mgid)</code> sends the clones of a session to a port and a multicast group at once, which BMv2's Thrift API allows but no CLI command creates.</li>
+            <li><strong>P4 programs compiled by the build, and INT:</strong> <code>./ns3 build</code> compiles the <code>.p4</code> files in <code>scratch/</code> with p4c, so a changed program takes effect at the next <code>./ns3 run</code>. The new example <code>p4-int</code> sends in-band network telemetry in the formats of the INT specification (INT-MD over UDP).</li>
+            <li><strong>Scheduling:</strong> the token buckets and backlog limits of a PIFO tree can differ per port and change during the simulation (<code>SetNodeRate()</code>, <code>SetNodeLimit()</code>). The new example <code>p4-pifo-minrate</code> guarantees minimum rates with ranks from a token bucket per flow, as in the PIFO paper.</li>
+            <li><strong>Faster:</strong> a BMv2 patch gives field writes a fast path, so fat trees run 1.3 times as fast and one switch 1.17 times. The PSA, PNA and pipeline cores find their fields once per program. <code>NS3_PROFILE=release</code> builds <span class="nw">ns-3</span> with its release profile in <code>install.sh</code> and the <code>Dockerfile</code> (1.45 to 1.81 times as fast for one switch). P4sim raises the limit of open files itself, so fat trees with k=20 (500 switches) run.</li>
+            <li><strong>Examples and tests:</strong> 42 examples (2.2: 40) and 24 test suites with 310 cases (2.2: 271).</li>
+            <li><strong>Fixes:</strong> V1model and PSA programs that resubmit, recirculate or clone every packet no longer crash the simulation or hold it at one point in time; V1model direct meters count simulation time; a queue scheduler kept after its switch was destroyed no longer reaches the switch; a simulation with more switches than the open-file limit allows raises the limit; <code>reset_state</code> with an action selector no longer corrupts BMv2's memory.</li>
+            <li><strong>Changed behaviour:</strong> <code>install.sh</code> rebuilds a BMv2 that it built before, once, to add two patches (meter clock, field fast path); a BMv2 installed another way still works, slower, and its direct meters count wall-clock time. <code>./ns3 build</code> compiles the P4 programs in <code>scratch/</code>. A packet and its copies that go back into the pipeline more than 4096 times at one point in time are dropped. The fat-tree example's tables hold 2048 entries instead of 1024.</li>
+          </ul>
+          <p class="release-links"><a href="https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.3.0">Release v2.3.0</a> · <a href="https://github.com/RoboNets-Dresden/p4sim/compare/v2.2.0...v2.3.0">Changes since v2.2.0</a></p>
+        </article>
+      </li>
+
       <li class="release planned" id="later">
         <span class="release-dot" aria-hidden="true"></span>
         <article class="release-card">
@@ -171,11 +195,9 @@
           </div>
           <h2>Closing the gaps</h2>
           <ul>
-            <li><strong>Pipeline core:</strong> multicast, clones, resubmit and recirculation, with the packet replication engine of V1model.</li>
-            <li><strong>Direct meters</strong> of V1model on simulation time; BMv2 runs them with the wall clock.</li>
-            <li><strong>Queue schedulers:</strong> token buckets and limits per port that can change during the run, an example of a minimum rate, and the scheduling transactions of the PIFO paper when a shaped packet leaves.</li>
-            <li><strong>Speed:</strong> the PSA, PNA and pipeline cores find their fields once per program, as V1model does; more flow-table commands in the process; a higher file-descriptor limit for large networks.</li>
-            <li><strong>BMv2:</strong> fixes for upstream (the log macros, spdlog with C++20, <code>psa_switch_CLI</code>), and finding BMv2 through CMake.</li>
+            <li><strong>Queue schedulers:</strong> a runtime CLI command for the token buckets and limits of a PIFO tree (now only the C++ API), and the scheduling transactions of the PIFO paper when a shaped packet leaves.</li>
+            <li><strong>Speed:</strong> one copy less of each frame between <span class="nw">ns-3</span> and BMv2, and the last flow-table commands that only the Python CLI runs.</li>
+            <li><strong>BMv2:</strong> fixes for upstream (the log macros, the meter clock, the field fast path, spdlog with C++20, <code>psa_switch_CLI</code>, action profiles), and finding BMv2 through CMake.</li>
           </ul>
         </article>
       </li>
@@ -193,7 +215,6 @@
             <li>Target profiles for cut-through with a queue, for PSA and for bridge ports, and a model of the egress pipeline.</li>
             <li>A <code>P4QueueDisc</code>: P4 in an <span class="nw">ns-3</span> queue disc, for NICs and hosts, once it can be tested with a P4 SmartNIC.</li>
             <li>PSA <code>DirectCounter</code> and <code>DirectMeter</code>, and a <code>Counter</code> in PNA programs, once p4c compiles them for BMv2.</li>
-            <li>A drop port that can be set, and a mirroring session with both a port and a multicast group.</li>
           </ul>
           <p class="release-links"><a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/TODO.md">Open items in doc/TODO.md</a></p>
         </article>
