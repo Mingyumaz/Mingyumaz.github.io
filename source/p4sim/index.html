@@ -77,7 +77,7 @@
         <li>Apache 2.0</li>
         <li>ns-3.39 to 3.49</li>
         <li>V1model · PSA · PNA</li>
-        <li><a href="https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.2.0">Release v2.2.0</a></li>
+        <li><a href="https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.3.0">Release v2.3.0</a></li>
         <li>ICNS3 2025</li>
       </ul>
     </div>
@@ -166,19 +166,19 @@
       </article>
       <article class="card">
         <h3>Bring your BMv2 programs</h3>
-        <p>Compiled P4 JSON from <code>p4c</code> and runtime CLI flow tables (<code>table_add …</code>) load without changes. Ten examples follow exercises of the <a href="https://github.com/p4lang/tutorials">p4lang tutorials</a>; a <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/tutorials.md">map</a> shows which.</p>
+        <p>Compiled P4 JSON from <code>p4c</code> and runtime CLI flow tables (<code>table_add …</code>) load without changes, and <code>./ns3 build</code> compiles the P4 programs in <code>scratch/</code> itself. Ten examples follow exercises of the <a href="https://github.com/p4lang/tutorials">p4lang tutorials</a>; a <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/tutorials.md">map</a> shows which.</p>
       </article>
       <article class="card">
         <h3>Three P4 architectures</h3>
-        <p>Select V1model, PSA or PNA per switch with one attribute. Each maps to its BMv2 target: <code>simple_switch</code>, <code>psa_switch</code> or <code>pna_nic</code>. PSA and PNA programs can use the externs <code>Counter</code>, <code>Meter</code>, <code>Hash</code>, <code>InternetChecksum</code> and <code>Random</code>. A fourth choice, the pipeline core, runs a V1model program without output queues.</p>
+        <p>Select V1model, PSA or PNA per switch with one attribute. Each maps to its BMv2 target: <code>simple_switch</code>, <code>psa_switch</code> or <code>pna_nic</code>. PSA and PNA programs can use the externs <code>Counter</code>, <code>Meter</code>, <code>Hash</code>, <code>InternetChecksum</code> and <code>Random</code>. A fourth choice, the pipeline core, runs a V1model program without output queues, with V1model's multicast, clones, resubmit and recirculation.</p>
       </article>
       <article class="card">
         <h3>ns-3 does the rest</h3>
-        <p>Topology, applications, pcap traces and logging come from <span class="nw">ns-3</span> (ns-3.39 to ns-3.49), and the links are <span class="nw">ns-3</span> channels. Combine P4 switches with any other <span class="nw">ns-3</span> module. Random numbers in the P4 program follow the <span class="nw">ns-3</span> seed and run number, and meters count simulation time, so runs repeat (V1model direct meters aside).</p>
+        <p>Topology, applications, pcap traces and logging come from <span class="nw">ns-3</span> (ns-3.39 to ns-3.49), and the links are <span class="nw">ns-3</span> channels. Combine P4 switches with any other <span class="nw">ns-3</span> module. Random numbers in the P4 program follow the <span class="nw">ns-3</span> seed and run number, and meters count simulation time, V1model's direct meters included with the BMv2 that <code>install.sh</code> builds, so runs repeat.</p>
       </article>
       <article class="card">
         <h3>Runtime control</h3>
-        <p>During the simulation, <code>P4Controller</code> changes tables, counters, meters, registers and mirroring sessions on V1model, PSA and PNA switches, learns from <code>digest()</code> records and swaps the P4 program. <code>simple_switch_CLI</code> and <code>psa_switch_CLI</code> work before and after a run, with <code>StartThriftServer</code>.</p>
+        <p>During the simulation, <code>P4Controller</code> changes tables, counters, meters, registers and mirroring sessions on V1model, PSA and PNA switches, learns from <code>digest()</code> records and swaps the P4 program. <code>simple_switch_CLI</code> and <code>psa_switch_CLI</code> work before and after a run, with <code>StartThriftServer</code>. A mirroring session can send its clones to a port and a multicast group at once.</p>
       </article>
       <article class="card">
         <h3>Timing and queues</h3>
@@ -194,7 +194,7 @@
       </article>
       <article class="card">
         <h3>Built for scale</h3>
-        <p>Switches load their flow tables in the process: a fat tree with 320 switches and 1024 hosts starts in 3.9 s instead of 228 s. <code>install.sh</code> builds BMv2 with a patch that makes it 1.4 to 1.7 times as fast. The <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/performance.md">performance guide</a> and <code>p4-benchmark</code> estimate the run time on your machine.</p>
+        <p>Switches load their flow tables in the process: a fat tree with 320 switches and 1024 hosts starts in 3.9 s instead of 228 s. <code>install.sh</code> builds BMv2 with patches that make it 1.4 to 1.7 times as fast, and fat trees another 1.3 times; <code>NS3_PROFILE=release</code> builds <span class="nw">ns-3</span> with its release profile. Fat trees with 500 switches run. The <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/performance.md">performance guide</a> and <code>p4-benchmark</code> estimate the run time on your machine.</p>
       </article>
     </div>
   </div>
@@ -239,7 +239,7 @@
           <tr><td><code>0</code></td><td>V1model</td><td><code>simple_switch</code></td><td><code>p4-v1model-ipv4-forwarding</code></td></tr>
           <tr><td><code>1</code></td><td>PSA</td><td><code>psa_switch</code></td><td><code>p4-psa-ipv4-forwarding</code></td></tr>
           <tr><td><code>2</code></td><td>PNA</td><td><code>pna_nic</code></td><td><code>p4-pna-ipv4-forwarding</code></td></tr>
-          <tr><td><code>3</code></td><td>Pipeline core: a V1model program without output queues or packet replication</td><td>–</td><td>–</td></tr>
+          <tr><td><code>3</code></td><td>Pipeline core: a V1model program without output queues; multicast, clones, resubmit and recirculation as in V1model</td><td>–</td><td><code>p4-multicast --arch=3</code></td></tr>
         </tbody>
       </table>
     </div>
@@ -280,11 +280,11 @@ docker run --rm p4sim ./ns3 run p4-v1model-ipv4-forwarding</code></pre>
       </li>
       <li class="step">
         <div class="step-head"><span class="step-n">4</span><h3>Make it your own</h3></div>
-        <p>The <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/getting-started.md">getting-started guide</a> continues from here: change the flow table and the P4 program of <code>p4-hello</code>, then write your own.</p>
-<pre class="code"><code><span class="tok-k">mkdir</span> my-switch   <span class="tok-c"># copies, so that the originals stay as they are</span>
-<span class="tok-k">cp</span> contrib/p4sim/examples/p4src/hello/hello.json my-switch/my.json
-<span class="tok-k">cp</span> contrib/p4sim/examples/p4src/hello/flowtable.txt my-switch/my.txt
-./ns3 run <span class="tok-s">"p4-hello --json=my-switch/my.json --flowTable=my-switch/my.txt"</span></code></pre>
+        <p>The <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/getting-started.md">getting-started guide</a> continues from here: change the flow table and the P4 program of <code>p4-hello</code>, then write your own. The build compiles the P4 programs in <code>scratch/</code> with p4c, so <code>./ns3 run</code> writes <code>my.json</code> before the simulation starts.</p>
+<pre class="code"><code><span class="tok-k">mkdir</span> scratch/my-switch   <span class="tok-c"># copies, so that the originals stay as they are</span>
+<span class="tok-k">cp</span> contrib/p4sim/examples/p4src/hello/hello.p4 scratch/my-switch/my.p4
+<span class="tok-k">cp</span> contrib/p4sim/examples/p4src/hello/flowtable.txt scratch/my-switch/my.txt
+./ns3 run <span class="tok-s">"p4-hello --json=scratch/my-switch/my.json --flowTable=scratch/my-switch/my.txt"</span></code></pre>
       </li>
     </ol>
 
@@ -302,7 +302,7 @@ docker run --rm p4sim ./ns3 run p4-v1model-ipv4-forwarding</code></pre>
     <div class="split split-wide">
       <ol class="flow">
         <li><strong>Write the P4 program.</strong> Headers, parser, match-action tables and control flow.</li>
-        <li><strong>Compile it with <code>p4c</code>.</strong> <code>p4c-bm2-ss</code>, <code>p4c-bm2-psa</code> or <code>p4c-bm2-pna</code> produce the JSON pipeline.</li>
+        <li><strong>Compile it with <code>p4c</code>.</strong> <code>p4c-bm2-ss</code>, <code>p4c-bm2-psa</code> or <code>p4c-bm2-pna</code> produce the JSON pipeline; for a program in <code>scratch/</code>, <code>./ns3 build</code> does it.</li>
         <li><strong>Write the ns-3 script.</strong> Build the topology and install P4 switches on the switch nodes.</li>
         <li><strong>Configure the control plane.</strong> Flow-table files at start-up, <code>P4Controller</code> during the run.</li>
         <li><strong>Run and observe.</strong> Throughput, latency, pcap traces and logs from ns-3.</li>
@@ -380,6 +380,7 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
           <tr><td><code>EnableVoqFabric</code></td><td>V1model: the traffic manager with virtual output queues and a fabric, instead of the output queues</td></tr>
           <tr><td><code>QueueScheduler</code></td><td>V1model and PSA: the output queues of a port and how it picks the next packet. <code>ns3::P4StrictPriorityScheduler</code> (default): eight priority queues, as in BMv2; <code>ns3::P4PifoScheduler</code>: a PIFO, smallest rank first, a rank that the P4 program computes; <code>ns3::P4PifoTreeScheduler</code>: a PIFO tree for hierarchical scheduling and shaping, with a token bucket and a backlog limit per node</td></tr>
           <tr><td><code>EnableSwap</code></td><td>Allow swapping the P4 program at run time; the swap waits until the switch holds no packet</td></tr>
+          <tr><td><code>DropPort</code></td><td>V1model and the pipeline core: the drop port of this switch, as <code>simple_switch --drop-port</code>; <code>511</code> (default)</td></tr>
           <tr><td><code>BmLogLevel</code></td><td>BMv2 pipeline log level, from <code>trace</code> to <code>off</code> (default); <code>trace</code> helps to debug a P4 program but slows the simulation down</td></tr>
           <tr><td><code>ThriftPort</code></td><td>Thrift port for the runtime CLI; its server starts with <code>StartThriftServer</code> or when a runtime CLI first runs on the switch. <code>0</code> (default) picks a free port from 9090 up, so simulations can run in parallel</td></tr>
           <tr><td><code>TargetProfile</code></td><td>The latency of a real target: <code>tofino-like</code>, <code>cut-through-reference</code> or a JSON file; replaces <code>PipelineDelay</code> for the packets that pass the ingress; empty (default) = none</td></tr>
@@ -395,7 +396,7 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
 <section class="section" id="examples">
   <div class="wrap">
     <p class="eyebrow">Examples</p>
-    <h2>40 examples that check themselves</h2>
+    <h2>42 examples that check themselves</h2>
     <p class="section-lead">Each example is an <span class="nw">ns-3</span> script; those with a switch have a folder in <code>examples/p4src/</code> with the P4 source, compiled JSON and flow tables. Run one with <code>./ns3 run &lt;name&gt;</code>: it prints <code>[PASS]</code> or <code>[FAIL]</code> and exits with 1 if a check fails, so <code>./test.py</code> runs them all as tests.</p>
 
     <div class="filters" role="group" aria-label="Filter examples">
@@ -451,7 +452,7 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
       </a>
       <a class="ex" data-cat="basics" href="https://github.com/RoboNets-Dresden/p4sim/blob/main/examples/p4-multicast.cc">
         <span class="ex-name">p4-multicast</span>
-        <span class="ex-desc">Frames to unknown addresses go to a multicast group, without the copy for the ingress port; the hosts learn MAC addresses through it with ARP. <code>--json</code> runs your own solution.</span>
+        <span class="ex-desc">Frames to unknown addresses go to a multicast group, without the copy for the ingress port; the hosts learn MAC addresses through it with ARP. <code>--json</code> runs your own solution, <code>--arch=3</code> the pipeline core.</span>
         <span class="ex-tags"><span class="arch">V1model</span><span class="src">p4lang tutorials</span></span>
       </a>
       <a class="ex" data-cat="headers" href="https://github.com/RoboNets-Dresden/p4sim/blob/main/examples/p4-basic-tunnel.cc">
@@ -534,6 +535,11 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
         <span class="ex-desc">Multi-hop route inspection: every switch adds its ID and queue depth to an IPv4 option. <code>--json</code> runs your own solution.</span>
         <span class="ex-tags"><span class="arch">V1model</span><span class="src">p4lang tutorials</span></span>
       </a>
+      <a class="ex" data-cat="qos" href="https://github.com/RoboNets-Dresden/p4sim/blob/main/examples/p4-int.cc">
+        <span class="ex-name">p4-int</span>
+        <span class="ex-desc">In-band network telemetry, INT-MD over UDP as in the INT specification: every switch adds its hop latency and queue to a watched flow, and the sink reports each packet to a collector.</span>
+        <span class="ex-tags"><span class="arch">V1model</span></span>
+      </a>
       <a class="ex" data-cat="qos" href="https://github.com/RoboNets-Dresden/p4sim/blob/main/examples/p4-ecn.cc">
         <span class="ex-name">p4-ecn</span>
         <span class="ex-desc">The switch marks ECN-capable packets that find a long queue, while another flow congests a 512 kbps link. <code>--json</code> runs your own solution.</span>
@@ -609,6 +615,11 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
         <span class="ex-desc">Strict priority with a rate limit: the token bucket of a PIFO-tree node holds class A to 30 Mbps, even when the port has nothing else to send.</span>
         <span class="ex-tags"><span class="arch">V1model</span></span>
       </a>
+      <a class="ex" data-cat="sched" href="https://github.com/RoboNets-Dresden/p4sim/blob/main/examples/p4-pifo-minrate.cc">
+        <span class="ex-name">p4-pifo-minrate</span>
+        <span class="ex-desc">Minimum rates with one PIFO: a token bucket per flow in the ingress gives rank 0 within the flow's guaranteed rate, so each flow gets at least its rate.</span>
+        <span class="ex-tags"><span class="arch">V1model</span></span>
+      </a>
     </div>
     <p class="muted-p center">Results of the paper's experiments: <a href="https://github.com/HapCommSys/p4sim-artifact-icns3">p4sim-artifact-icns3</a>. New examples are welcome as pull requests.</p>
   </div>
@@ -621,9 +632,9 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
       <div>
         <p class="eyebrow">Testing</p>
         <h2>24 test suites</h2>
-        <p>The 24 suites have 271 test cases. Run one with <code>./test.py -s &lt;suite&gt;</code>, or all suites and examples with <code>contrib/p4sim/test/run-tests.sh</code>. GitHub Actions runs them in Docker, with <span class="nw">ns-3.39</span> and <span class="nw">ns-3.49</span>. The <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/test/Readme.md">test guide</a> lists what each suite checks.</p>
+        <p>The 24 suites have 310 test cases. Run one with <code>./test.py -s &lt;suite&gt;</code>, or all suites and examples with <code>contrib/p4sim/test/run-tests.sh</code>. GitHub Actions runs them in Docker, with <span class="nw">ns-3.39</span> and <span class="nw">ns-3.49</span>. The <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/test/Readme.md">test guide</a> lists what each suite checks.</p>
         <ul class="plain">
-          <li><strong>Packets:</strong> frames in and out of a switch on V1model, PSA, PNA and the pipeline core, with drops, priorities, resubmit, recirculation, clones, multicast and LAG. <code>p4-packet</code></li>
+          <li><strong>Packets:</strong> frames in and out of a switch on V1model, PSA, PNA and the pipeline core, with drops and drop ports, priorities, resubmit, recirculation, clones, multicast and LAG. <code>p4-packet</code></li>
           <li><strong>Externs:</strong> <code>Counter</code>, <code>Meter</code>, <code>Hash</code>, <code>InternetChecksum</code> and <code>Random</code> in PSA and PNA programs; the meters count simulation time; <code>P4RuntimeApi</code> reads and writes counters and meter rates. <code>p4-packet</code>, <code>p4-externs</code></li>
           <li><strong>Switch set-up:</strong> program loading, Thrift ports, <code>BmLogLevel</code>, errors in flow tables, PNA forwarding; the flow-table loader gives the same entries, counters, meters and errors as the runtime CLI. <code>p4sim</code>, <code>p4-pna</code>, <code>p4-flow-table-loader</code></li>
           <li><strong>Control plane:</strong> <code>P4Controller</code> and the runtime CLIs, read back from the switch; <code>digest()</code> records and L2 learning; program swaps. <code>p4-controller</code>, <code>p4-digest</code>, <code>p4-config-swap</code></li>
@@ -650,12 +661,13 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
         <ul class="plain">
           <li>Timing comes from the links, the queues and the pipeline. Every device stores a frame completely before it forwards it, except a switch with the <code>cut-through-reference</code> profile (V1model, switched-Ethernet ports, no buffer). P4sim does not model the stages of a hardware pipeline; the <code>tofino-like</code> profile gives the latency of Tofino's ingress pipeline by a published model.</li>
           <li><code>SwitchRate</code> limits the throughput of the pipeline, not its latency: use <code>PipelineDelay</code> or a target profile for that.</li>
-          <li>A queue scheduler other than strict priority works with V1model and PSA, not with <code>EnableVoqFabric</code>; the PNA NIC and the pipeline core keep their own queues.</li>
+          <li>A queue scheduler other than strict priority works with V1model and PSA, not with <code>EnableVoqFabric</code>; the PNA NIC keeps queues of its own, and the pipeline core has none.</li>
+          <li>The pipeline core has no output queues: an egress clone leaves with its original. A packet and its copies go back into the pipeline at most 4096 times at one point in time; further copies are dropped, with a warning.</li>
           <li>The P4 program sees every frame, ARP included, and must forward it.</li>
           <li>PSA and PNA give no <code>digest()</code> records, and PNA has no <code>recirculate()</code> or <code>mirror_packet()</code>, as in BMv2. PNA's flow table runs in <code>bm_CLI</code>, without the time commands of <code>pna_nic_CLI</code>.</li>
-          <li>V1model direct meters count wall-clock time, as BMv2 runs them.</li>
+          <li>V1model direct meters count simulation time with the BMv2 that <code>install.sh</code> and the <code>Dockerfile</code> build; with another BMv2 they count wall-clock time, and the switch warns.</li>
           <li>Use the runtime CLIs before and after a simulation, and <code>P4Controller</code> during it.</li>
-          <li>With the usual limit of 1024 file descriptors, about 330 switches fit in one simulation; raise it with <code>ulimit -n</code> for more.</li>
+          <li>P4sim raises the limit of open files to the hard limit; only with a hard limit of 1024 does a simulation stop at about 330 switches, with the numbers.</li>
         </ul>
       </div>
     </div>
@@ -667,25 +679,25 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
   <div class="wrap">
     <p class="eyebrow">Roadmap</p>
     <h2>Where P4sim is heading</h2>
-    <p class="section-lead">P4sim 2.1 runs on <span class="nw">ns-3.39</span> to <span class="nw">ns-3.49</span>, gives PSA and PNA programs their externs and a control plane, and makes runs reproducible. P4sim 2.2 lets the P4 program decide which packet a port sends next, gives switches the latency of real targets and runs large networks much faster. Later: replication in the pipeline core, more scheduling, BMv2 fixes upstream.</p>
+    <p class="section-lead">P4sim 2.2 lets the P4 program decide which packet a port sends next, gives switches the latency of real targets and runs large networks much faster. P4sim 2.3 gives the pipeline core packet replication, runs almost every write command of the runtime CLI in the process, adds a drop port per switch and runs fat trees 1.3 times as fast. Later: more scheduling, less copying, BMv2 fixes upstream.</p>
     <div class="road-grid">
-      <a class="road" href="roadmap/#v2-1">
-        <span class="road-ver">v2.1</span>
-        <span class="status st-done">Released</span>
-        <span class="road-title">Newer ns-3, externs, control plane</span>
-        <span class="road-desc">ns-3.39 to ns-3.49, PSA and PNA externs, <code>P4RuntimeApi</code> and digests, reproducible runs, 32 examples, <code>install.sh</code>.</span>
-      </a>
       <a class="road" href="roadmap/#v2-2">
         <span class="road-ver">v2.2</span>
         <span class="status st-done">Released</span>
         <span class="road-title">Scheduling, target latency, speed</span>
         <span class="road-desc">PIFOs and PIFO trees with shaping, <code>tofino-like</code> and cut-through profiles, CoDel and RED, fast start-up, 40 examples.</span>
       </a>
+      <a class="road" href="roadmap/#v2-3">
+        <span class="road-ver">v2.3</span>
+        <span class="status st-done">Released</span>
+        <span class="road-title">Replication, commands, speed</span>
+        <span class="road-desc">Replication on the pipeline core, 23 more CLI commands in the process, <code>DropPort</code>, INT, P4 compiled by the build, 42 examples.</span>
+      </a>
       <a class="road" href="roadmap/#later">
         <span class="road-ver">Later</span>
         <span class="status st-planned">Planned</span>
         <span class="road-title">Closing the gaps</span>
-        <span class="road-desc">Replication in the pipeline core, direct meters on simulation time, token buckets per port, BMv2 fixes upstream.</span>
+        <span class="road-desc">A CLI command for PIFO-tree buckets, one frame copy less, BMv2 fixes upstream.</span>
       </a>
       <a class="road" href="roadmap/#ideas">
         <span class="road-ver">Ideas</span>
