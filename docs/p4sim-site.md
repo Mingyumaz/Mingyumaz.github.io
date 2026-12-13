@@ -13,6 +13,10 @@ The P4sim project site is a hand-written static sub-site of this Hexo blog. This
 
 ## Change log
 
+### 2026-12-13 · Release label v2.4.0
+
+The hero of the overview links [release v2.4.0](https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.4.0) (published 2026-12-13, tag on `f68967e`) instead of v2.3.0. Nothing else changed: the features, counts, examples and roadmap cards of the overview, the roadmap page and Inside the switch still describe release v2.3.0, as the table above says.
+
 ### 2026-12-07 · Inside the switch for P4sim 2.3
 
 Brings `/p4sim/inside/` up to [release v2.3.0](https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.3.0): the PIFO schedulers (new in 2.2) get a chapter and a mode in the live model, and chapters 1 and 2 show the ports, digests, drop port and copies as 2.3 has them. Sources: `README.md`, `doc/switch.md` (PIFOs, PIFO trees, drop port, copies), `doc/examples.md` and `examples/p4src/stfq/stfq.p4` of the tag.
