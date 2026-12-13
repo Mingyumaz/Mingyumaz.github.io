@@ -759,7 +759,7 @@
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">06</span>Trees of PIFOs</button>
-          <p><code>ns3::P4PifoTreeScheduler</code> gives each port a tree of PIFOs for hierarchical policies: the root orders classes, each class orders its flows, and the program writes the packet's leaf and a rank per level. A token bucket per node (<code>NodeRates</code>) shapes a class, for example class <code>a</code> to 30&#8239;Mbps. The examples <code>p4-pifo-hpfq</code> and <code>p4-pifo-shaping</code> use trees; <code>p4-pifo-minrate</code> guarantees minimum rates with one PIFO. The live model of <a href="#ch3">chapter 3</a> compares one PIFO with the priority queues.</p>
+          <p><code>ns3::P4PifoTreeScheduler</code> gives each port a tree of PIFOs for hierarchical policies: the root orders classes, each class orders its flows, and the program writes the packet's leaf and a rank per level. A token bucket per node (<code>NodeRates</code>, or <code>set_node_rate</code> in the flow table since 2.4) shapes a class, for example class <code>a</code> to 30&#8239;Mbps. The examples <code>p4-pifo-hpfq</code> and <code>p4-pifo-shaping</code> use trees; <code>p4-pifo-minrate</code> guarantees minimum rates with one PIFO. The live model of <a href="#ch3">chapter 3</a> compares one PIFO with the priority queues.</p>
         </li>
       </ol>
     </div>
@@ -879,7 +879,7 @@ device-&gt;<span class="tok-f">SetCustomHeader</span>(h);</code></pre>
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">03</span>The sending device inserts it</button>
-          <p><code>CustomP2PNetDevice</code> inserts the header and rewires the chain: the type field in front of it becomes 0xDC, P4sim's custom protocol number, and the custom header records which protocol followed, so the original packet can be restored.</p>
+          <p><code>CustomP2PNetDevice</code> inserts the header and rewires the chain: the type field in front of it becomes 0xDC, P4sim's custom protocol number, and the custom header's protocol field takes the value it displaced, the protocol that follows, so the original packet can be restored. Since 2.4 the round trip works on layers 2 to 4, before or after the header there; after IPv4, the IPv4 length counts the custom header.</p>
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">04</span>P4 switches parse it</button>
@@ -887,7 +887,7 @@ device-&gt;<span class="tok-f">SetCustomHeader</span>(h);</code></pre>
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">05</span>The receiver removes it</button>
-          <p>The receiving <code>CustomP2PNetDevice</code> walks the headers, drops the custom one, restores the original type field and passes an ordinary packet to its IPv4 stack.</p>
+          <p>The receiving <code>CustomP2PNetDevice</code> takes off the Ethernet header and the custom one, writes the protocol that the custom header kept back into the type field in front of it (after IPv4, it also takes the custom header out of the IPv4 length), and passes the original packet to its IPv4 stack.</p>
         </li>
       </ol>
     </div>
