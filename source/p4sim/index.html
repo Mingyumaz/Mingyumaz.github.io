@@ -186,7 +186,7 @@
       </article>
       <article class="card">
         <h3>Programmable scheduling</h3>
-        <p>The P4 program can decide which packet a port sends next. <code>QueueScheduler</code> replaces the eight priority queues of a V1model or PSA switch with a PIFO per port, which sends the smallest rank first, a rank that the program computes, or with a PIFO tree for hierarchical scheduling and shaping, with a token bucket per node. CoDel and RED run in the egress.</p>
+        <p>The P4 program can decide which packet a port sends next. <code>QueueScheduler</code> replaces the eight priority queues of a V1model or PSA switch with a PIFO per port, which sends the smallest rank first, a rank that the program computes, or with a PIFO tree for hierarchical scheduling and shaping, with a token bucket per node that the flow table can set too. CoDel and RED run in the egress.</p>
       </article>
       <article class="card">
         <h3>Latency of real targets</h3>
@@ -195,6 +195,18 @@
       <article class="card">
         <h3>Built for scale</h3>
         <p>Switches load their flow tables in the process: a fat tree with 320 switches and 1024 hosts starts in 3.9 s instead of 228 s. <code>install.sh</code> builds BMv2 with patches that make it 1.4 to 1.7 times as fast, and fat trees another 1.3 times; <code>NS3_PROFILE=release</code> builds <span class="nw">ns-3</span> with its release profile. Fat trees with 500 switches run. The <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/performance.md">performance guide</a> and <code>p4-benchmark</code> estimate the run time on your machine.</p>
+      </article>
+      <article class="card">
+        <h3>Parallel runs</h3>
+        <p>Optionally, one network runs in several threads with <a href="https://github.com/NASA-NJU/UNISON-for-ns-3">Unison for <span class="nw">ns-3</span></a> (<code>P4MtpHelper</code>) or in several MPI processes (<code>P4MpiHelper</code>); the helpers split it at switch ports, on links with a delay. On eight cores, eight threads ran the traffic of a k=8 fat tree 6.8 times as fast as <span class="nw">ns-3</span>'s default simulator. Without congestion, a parallel run gives the same packets at the same times. The <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/parallel.md">parallel guide</a> says when it pays.</p>
+      </article>
+      <article class="card">
+        <h3>Debugging in simulated time</h3>
+        <p>The network runs on simulated time, not on the wall clock: a breakpoint in a debugger stops all of it, and nothing moves on while you look, unlike an emulation in real time. An event at any simulated time can print the tables, counters, registers and meters of a switch with <code>P4Controller</code>; BMv2's log follows each packet through the pipeline (<code>BmLogLevel</code> <code>trace</code>), and pcap files show the frames.</p>
+      </article>
+      <article class="card">
+        <h3>Tested in four builds</h3>
+        <p>Every example checks its own result. The CI builds P4sim with <span class="nw">ns-3.39</span>, <span class="nw">ns-3.49</span>, <span class="nw">ns-3.49</span> with MPI, and Unison for <span class="nw">ns-3</span> 3.39, and runs all test suites and examples of each: 374 test cases in the default build. Packet tests send frames in and expect frames out, in the format of p4c's STF tests.</p>
       </article>
     </div>
   </div>
@@ -251,12 +263,12 @@
   <div class="wrap">
     <p class="eyebrow">Get started</p>
     <h2>Install and run your first example</h2>
-    <p class="section-lead">P4sim is an <span class="nw">ns-3</span> <code>contrib</code> module. It builds with ns-3.39 to ns-3.49 and is tested with ns-3.39, ns-3.49 and BMv2 1.15.8. The <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/installation.md">installation guide</a> has all the details.</p>
+    <p class="section-lead">P4sim is an <span class="nw">ns-3</span> <code>contrib</code> module. It builds with ns-3.39 to ns-3.49 and is tested with ns-3.39, ns-3.49 and BMv2 1.15.9. The <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/installation.md">installation guide</a> has all the details.</p>
 
     <ol class="steps">
       <li class="step">
         <div class="step-head"><span class="step-n">1</span><h3>Install with <code>install.sh</code></h3></div>
-        <p>On Ubuntu 24.04 or 26.04, also in WSL2. The script asks for your sudo password, installs the Ubuntu packages and a prebuilt p4c, builds BMv2 into <code>/usr/local</code>, then builds and tests <span class="nw">ns-3</span> with P4sim: about 6 minutes on 16 cores.</p>
+        <p>On Ubuntu 24.04 or 26.04, also in WSL2. The script asks for your sudo password, installs the Ubuntu packages and a prebuilt p4c, builds BMv2 1.15.9 into <code>/usr/local</code>, then builds and tests <span class="nw">ns-3</span> with P4sim: about 6 minutes on 16 cores.</p>
 <pre class="code"><code><span class="tok-k">sudo</span> apt update &amp;&amp; <span class="tok-k">sudo</span> apt install -y git
 <span class="tok-k">mkdir</span> -p ~/workdir &amp;&amp; <span class="tok-k">cd</span> ~/workdir
 git clone --depth 1 -b ns-3.39 https://github.com/nsnam/ns-3-dev-git.git ns3.39
@@ -289,7 +301,7 @@ docker run --rm p4sim ./ns3 run p4-v1model-ipv4-forwarding</code></pre>
     </ol>
 
     <aside class="note">
-      <strong>Other ways:</strong> step by step with the P4 tools of p4lang/tutorials (1–2 hours, 15 GB), or in a virtual machine; see the <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/installation.md">installation guide</a>. <code>P4SIM_DIR</code> is no longer needed: P4sim reads its P4 files from the p4sim folder of the build.
+      <strong>Other ways:</strong> step by step with the P4 tools of p4lang/tutorials (1–2 hours, 15 GB), or in a virtual machine; see the <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/installation.md">installation guide</a>. <code>P4SIM_DIR</code> is no longer needed: P4sim reads its P4 files from the p4sim folder of the build. To run one network in several threads or processes, build Unison for <span class="nw">ns-3</span> or <span class="nw">ns-3</span> with MPI, as the <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/parallel.md">parallel guide</a> shows.
     </aside>
   </div>
 </section>
@@ -367,7 +379,7 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
         <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
         <tbody>
           <tr><td><code>JsonPath</code></td><td>Path to the compiled P4 JSON file</td></tr>
-          <tr><td><code>FlowTablePath</code></td><td>Path to the flow-table file: commands of the runtime CLI of the architecture, run at start-up</td></tr>
+          <tr><td><code>FlowTablePath</code></td><td>Path to the flow-table file: commands of the runtime CLI of the architecture (and P4sim's own <code>set_node_rate</code> and <code>set_node_limit</code> for a PIFO tree), run at start-up</td></tr>
           <tr><td><code>FlowTableLoader</code></td><td><code>Auto</code> (default): run the flow table in the process, as the runtime CLI would; a file with a command that only the CLI knows goes to the CLI. <code>Cli</code>: always the CLI, one Python program per switch, much slower</td></tr>
           <tr><td><code>StartThriftServer</code></td><td>Start the switch's Thrift server at start-up, for a runtime CLI of your own; <code>false</code> (default)</td></tr>
           <tr><td><code>P4SwitchArch</code></td><td>Architecture: 0 = V1model, 1 = PSA, 2 = PNA, 3 = pipeline core</td></tr>
@@ -376,13 +388,15 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
           <tr><td><code>InputBufferSizeLow</code></td><td>Input buffer for the packets received on the ports, in packets (PNA: 1024)</td></tr>
           <tr><td><code>InputBufferSizeHigh</code></td><td>V1model: input buffer for resubmitted and recirculated packets, served first</td></tr>
           <tr><td><code>QueueBufferSize</code></td><td>Each output queue, in packets: per port and priority (V1model, PSA), or per port (PNA, a PIFO)</td></tr>
-          <tr><td><code>TransferBufferSize</code></td><td>V1model and PSA: frames a port holds after the egress pipeline, besides the one it sends; <code>0</code> (default) = none; not with <code>EnableVoqFabric</code></td></tr>
+          <tr><td><code>TransferBufferSize</code></td><td>V1model (also with <code>EnableVoqFabric</code>) and PSA: frames a port holds after the egress pipeline, besides the one it sends; <code>0</code> (default) = none</td></tr>
           <tr><td><code>EnableVoqFabric</code></td><td>V1model: the traffic manager with virtual output queues and a fabric, instead of the output queues</td></tr>
-          <tr><td><code>QueueScheduler</code></td><td>V1model and PSA: the output queues of a port and how it picks the next packet. <code>ns3::P4StrictPriorityScheduler</code> (default): eight priority queues, as in BMv2; <code>ns3::P4PifoScheduler</code>: a PIFO, smallest rank first, a rank that the P4 program computes; <code>ns3::P4PifoTreeScheduler</code>: a PIFO tree for hierarchical scheduling and shaping, with a token bucket and a backlog limit per node</td></tr>
-          <tr><td><code>EnableSwap</code></td><td>Allow swapping the P4 program at run time; the swap waits until the switch holds no packet</td></tr>
+          <tr><td><code>ClassOfServiceQueues</code></td><td>PSA: the <code>class_of_service</code> that the ingress sets chooses the output queue, the highest class first (default scheduler only); <code>false</code> (default) = one queue per port, as BMv2's <code>psa_switch</code></td></tr>
+          <tr><td><code>QueueScheduler</code></td><td>V1model and PSA: the output queues of a port and how it picks the next packet. <code>ns3::P4StrictPriorityScheduler</code> (default): eight priority queues, as in BMv2; <code>ns3::P4PifoScheduler</code>: a PIFO, smallest rank first, a rank that the P4 program computes; <code>ns3::P4PifoTreeScheduler</code>: a PIFO tree for hierarchical scheduling and shaping, with a token bucket and a backlog limit per node (<code>NodeRates</code>, <code>NodeLimits</code>; in the flow table and during the simulation <code>set_node_rate</code>, <code>set_node_limit</code>)</td></tr>
+          <tr><td><code>EnableSwap</code></td><td>Allow swapping the P4 program at run time; the swap waits until the switch holds no packet, also none in the output queues of a PNA NIC</td></tr>
           <tr><td><code>DropPort</code></td><td>V1model and the pipeline core: the drop port of this switch, as <code>simple_switch --drop-port</code>; <code>511</code> (default)</td></tr>
           <tr><td><code>BmLogLevel</code></td><td>BMv2 pipeline log level, from <code>trace</code> to <code>off</code> (default); <code>trace</code> helps to debug a P4 program but slows the simulation down</td></tr>
           <tr><td><code>ThriftPort</code></td><td>Thrift port for the runtime CLI; its server starts with <code>StartThriftServer</code> or when a runtime CLI first runs on the switch. <code>0</code> (default) picks a free port from 9090 up, so simulations can run in parallel</td></tr>
+          <tr><td><code>ThriftAddress</code></td><td>The IP address that the Thrift server listens on, such as <code>127.0.0.1</code> for this machine alone; empty (default) = all addresses, as BMv2's <code>simple_switch</code>. Set it before the server starts</td></tr>
           <tr><td><code>TargetProfile</code></td><td>The latency of a real target: <code>tofino-like</code>, <code>cut-through-reference</code> or a JSON file; replaces <code>PipelineDelay</code> for the packets that pass the ingress; empty (default) = none</td></tr>
           <tr><td><code>LearningTable</code>, <code>LearningAction</code>, <code>ControlPlaneDelay</code></td><td>A table that the switch fills from the program's digests, with the profile's capacity, eviction, aging and learning path</td></tr>
           <tr><td><code>ChannelType</code>, <code>EnableTracing</code></td><td>Deprecated, no effect. Trace packets with the trace sources of the devices, <code>PacketSink</code> or <code>FlowMonitor</code></td></tr>
@@ -397,7 +411,7 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
   <div class="wrap">
     <p class="eyebrow">Examples</p>
     <h2>42 examples that check themselves</h2>
-    <p class="section-lead">Each example is an <span class="nw">ns-3</span> script; those with a switch have a folder in <code>examples/p4src/</code> with the P4 source, compiled JSON and flow tables. Run one with <code>./ns3 run &lt;name&gt;</code>: it prints <code>[PASS]</code> or <code>[FAIL]</code> and exits with 1 if a check fails, so <code>./test.py</code> runs them all as tests.</p>
+    <p class="section-lead">Each example is an <span class="nw">ns-3</span> script; those with a switch have a folder in <code>examples/p4src/</code> with the P4 source, compiled JSON and flow tables. Run one with <code>./ns3 run &lt;name&gt;</code>: it prints <code>[PASS]</code> or <code>[FAIL]</code> and exits with 1 if a check fails, so <code>./test.py</code> runs them all as tests. Two more run one network in parallel: <code>p4-multithread</code> in an <span class="nw">ns-3</span> of Unison for <span class="nw">ns-3</span>, <code>p4-mpi</code> in an <span class="nw">ns-3</span> with MPI.</p>
 
     <div class="filters" role="group" aria-label="Filter examples">
       <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
@@ -407,6 +421,7 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
       <button type="button" class="chip" data-filter="control" aria-pressed="false">Control plane</button>
       <button type="button" class="chip" data-filter="qos" aria-pressed="false">Queues &amp; telemetry</button>
       <button type="button" class="chip" data-filter="sched" aria-pressed="false">Scheduling &amp; AQM</button>
+      <button type="button" class="chip" data-filter="parallel" aria-pressed="false">Parallel runs</button>
     </div>
 
     <div class="examples" id="example-grid">
@@ -502,7 +517,7 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
       </a>
       <a class="ex" data-cat="topo" href="https://github.com/RoboNets-Dresden/p4sim/blob/main/examples/p4-benchmark.cc">
         <span class="ex-name">p4-benchmark</span>
-        <span class="ex-desc">Packets per wall-clock second of one switch or of a k-ary fat tree, with the run time of each phase and the memory; <code>--ports=ns3</code> runs an <span class="nw">ns-3</span> bridge instead.</span>
+        <span class="ex-desc">Packets per wall-clock second of one switch or of a k-ary fat tree, with the run time of each phase and the memory; <code>--ports=ns3</code> runs an <span class="nw">ns-3</span> bridge instead. <code>--threads</code> and <code>--mpi</code> run the fat tree in parallel.</span>
         <span class="ex-tags"><span class="arch">V1model</span></span>
       </a>
       <a class="ex" data-cat="control" href="https://github.com/RoboNets-Dresden/p4sim/blob/main/examples/p4-basic-controller.cc">
@@ -620,6 +635,16 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
         <span class="ex-desc">Minimum rates with one PIFO: a token bucket per flow in the ingress gives rank 0 within the flow's guaranteed rate, so each flow gets at least its rate.</span>
         <span class="ex-tags"><span class="arch">V1model</span></span>
       </a>
+      <a class="ex" data-cat="parallel" href="https://github.com/RoboNets-Dresden/p4sim/blob/main/examples/p4-multithread.cc">
+        <span class="ex-name">p4-multithread</span>
+        <span class="ex-desc">A line of switches with their hosts in several threads (<code>P4MtpHelper</code>); <code>--threads=0</code> runs the default simulator and gets the same packets at the same times; <code>--ethernet</code> splits switched-Ethernet links too.</span>
+        <span class="ex-tags"><span class="arch">V1model</span><span class="src">Unison for ns-3</span></span>
+      </a>
+      <a class="ex" data-cat="parallel" href="https://github.com/RoboNets-Dresden/p4sim/blob/main/examples/p4-mpi.cc">
+        <span class="ex-name">p4-mpi</span>
+        <span class="ex-desc">The same line of switches in several MPI processes, run with <code>mpiexec</code>; <code>--partition</code> gives each rank a block of neighbouring switches (<code>P4MpiHelper</code>), and any number of ranks gets the same packets at the same times.</span>
+        <span class="ex-tags"><span class="arch">V1model</span><span class="src">ns-3 with MPI</span></span>
+      </a>
     </div>
     <p class="muted-p center">Results of the paper's experiments: <a href="https://github.com/HapCommSys/p4sim-artifact-icns3">p4sim-artifact-icns3</a>. New examples are welcome as pull requests.</p>
   </div>
@@ -632,17 +657,18 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
       <div>
         <p class="eyebrow">Testing</p>
         <h2>24 test suites</h2>
-        <p>The 24 suites have 310 test cases. Run one with <code>./test.py -s &lt;suite&gt;</code>, or all suites and examples with <code>contrib/p4sim/test/run-tests.sh</code>. GitHub Actions runs them in Docker, with <span class="nw">ns-3.39</span> and <span class="nw">ns-3.49</span>. The <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/test/Readme.md">test guide</a> lists what each suite checks.</p>
+        <p>The 24 suites have 374 test cases. An <span class="nw">ns-3</span> of Unison for <span class="nw">ns-3</span> adds a 25th suite (395 cases), an <span class="nw">ns-3</span> with MPI another (386 cases). Run one with <code>./test.py -s &lt;suite&gt;</code>, or all suites and examples with <code>contrib/p4sim/test/run-tests.sh</code>. GitHub Actions runs them in Docker, with <span class="nw">ns-3.39</span>, <span class="nw">ns-3.49</span>, <span class="nw">ns-3.49</span> with MPI, and Unison for <span class="nw">ns-3</span> 3.39. The <a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/test/Readme.md">test guide</a> lists what each suite checks.</p>
         <ul class="plain">
           <li><strong>Packets:</strong> frames in and out of a switch on V1model, PSA, PNA and the pipeline core, with drops and drop ports, priorities, resubmit, recirculation, clones, multicast and LAG. <code>p4-packet</code></li>
           <li><strong>Externs:</strong> <code>Counter</code>, <code>Meter</code>, <code>Hash</code>, <code>InternetChecksum</code> and <code>Random</code> in PSA and PNA programs; the meters count simulation time; <code>P4RuntimeApi</code> reads and writes counters and meter rates. <code>p4-packet</code>, <code>p4-externs</code></li>
           <li><strong>Switch set-up:</strong> program loading, Thrift ports, <code>BmLogLevel</code>, errors in flow tables, PNA forwarding; the flow-table loader gives the same entries, counters, meters and errors as the runtime CLI. <code>p4sim</code>, <code>p4-pna</code>, <code>p4-flow-table-loader</code></li>
-          <li><strong>Control plane:</strong> <code>P4Controller</code> and the runtime CLIs, read back from the switch; <code>digest()</code> records and L2 learning; program swaps. <code>p4-controller</code>, <code>p4-digest</code>, <code>p4-config-swap</code></li>
+          <li><strong>Control plane:</strong> <code>P4Controller</code> and the runtime CLIs, read back from the switch; Thrift servers that start in several threads at once and stop with their switch, a stuck client, <code>ThriftAddress</code>; <code>digest()</code> records and L2 learning; program swaps. <code>p4-controller</code>, <code>p4-digest</code>, <code>p4-config-swap</code></li>
           <li><strong>Timing and queues:</strong> line rate on a congested port, <code>SwitchRate</code>, <code>PipelineDelay</code>, the transfer buffer, the output queues, the VOQ traffic manager. <code>p4-egress</code>, <code>p4-switch-rate</code>, <code>p4-pipeline-delay</code>, <code>p4-transfer-buffer</code>, <code>p4-queue</code>, <code>p4-traffic-manager</code></li>
           <li><strong>Queue schedulers:</strong> strict priority, PIFOs and PIFO trees against a reference model, with shaping, token buckets and limits, on V1model and PSA. <code>p4-queue-scheduler</code></li>
           <li><strong>Target profiles:</strong> the test vectors of the Tofino latency model, store-and-forward, the cut-through scenarios of the reference ASIC cycle for cycle, and learning tables. <code>p4-latency</code></li>
-          <li><strong>Ports and links:</strong> Ethernet framing, exact line rates up to 400 Gbps, host devices with queue discs, bridge ports next to switched-Ethernet ports. <code>link-framing</code>, <code>channel-state-test-suite</code>, <code>switched-ethernet-host</code>, <code>switched-ethernet-traffic-control</code>, <code>p4-bridge-port</code>, <code>p4-p2p-channel</code></li>
-          <li><strong>Helpers:</strong> topology files, conversion and paths. <code>p4-topology-reader</code>, <code>format-utils</code></li>
+          <li><strong>Ports and links:</strong> Ethernet framing, exact line rates up to 400 Gbps, host devices with queue discs, bridge ports next to switched-Ethernet ports, custom headers on every layer and operator. <code>link-framing</code>, <code>channel-state-test-suite</code>, <code>switched-ethernet-host</code>, <code>switched-ethernet-traffic-control</code>, <code>p4-bridge-port</code>, <code>p4-p2p-channel</code></li>
+          <li><strong>Parallel runs:</strong> how the helpers split a network; in two threads the same frames at the same times as with the default simulator, and the same packets at the same times in one, two and three MPI ranks. Only in their builds: <code>p4-mtp-helper</code> with Unison, <code>p4-mpi</code> with MPI</li>
+          <li><strong>Helpers:</strong> topology files, also wrong ones, conversion and paths. <code>p4-topology-reader</code>, <code>format-utils</code></li>
         </ul>
       </div>
       <div>
@@ -668,6 +694,8 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
           <li>V1model direct meters count simulation time with the BMv2 that <code>install.sh</code> and the <code>Dockerfile</code> build; with another BMv2 they count wall-clock time, and the switch warns.</li>
           <li>Use the runtime CLIs before and after a simulation, and <code>P4Controller</code> during it.</li>
           <li>P4sim raises the limit of open files to the hard limit; only with a hard limit of 1024 does a simulation stop at about 330 switches, with the numbers.</li>
+          <li>Parallel runs: Unison's hybrid simulator (<code>--enable-mtp</code> with <code>--enable-mpi</code>) is not supported yet. With Unison, an event that changes a switch of another system reads the switch's time, but BMv2's meters and queues read the clock of the event's own system.</li>
+          <li>With MPI, a packet that crosses ranks must fit into <span class="nw">ns-3</span>'s 2000-byte MPI message, a switch of another rank has no P4 core, and <code>P4Controller</code> reaches local switches only. <code>P4MpiHelper::Partition()</code> balances the number of switches per rank, not the traffic.</li>
         </ul>
       </div>
     </div>
@@ -679,25 +707,25 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
   <div class="wrap">
     <p class="eyebrow">Roadmap</p>
     <h2>Where P4sim is heading</h2>
-    <p class="section-lead">P4sim 2.2 lets the P4 program decide which packet a port sends next, gives switches the latency of real targets and runs large networks much faster. P4sim 2.3 gives the pipeline core packet replication, runs almost every write command of the runtime CLI in the process, adds a drop port per switch and runs fat trees 1.3 times as fast. Later: more scheduling, less copying, BMv2 fixes upstream.</p>
+    <p class="section-lead">P4sim 2.3 gives the pipeline core packet replication, runs almost every write command of the runtime CLI in the process, adds a drop port per switch and runs fat trees 1.3 times as fast. P4sim 2.4 runs one network in several threads with Unison for <span class="nw">ns-3</span> or in several MPI processes, gives each switch a Thrift server of its own, and moves to BMv2 1.15.9. Later: Unison's hybrid simulator, more scheduling, BMv2 fixes upstream.</p>
     <div class="road-grid">
-      <a class="road" href="roadmap/#v2-2">
-        <span class="road-ver">v2.2</span>
-        <span class="status st-done">Released</span>
-        <span class="road-title">Scheduling, target latency, speed</span>
-        <span class="road-desc">PIFOs and PIFO trees with shaping, <code>tofino-like</code> and cut-through profiles, CoDel and RED, fast start-up, 40 examples.</span>
-      </a>
       <a class="road" href="roadmap/#v2-3">
         <span class="road-ver">v2.3</span>
         <span class="status st-done">Released</span>
         <span class="road-title">Replication, commands, speed</span>
         <span class="road-desc">Replication on the pipeline core, 23 more CLI commands in the process, <code>DropPort</code>, INT, P4 compiled by the build, 42 examples.</span>
       </a>
+      <a class="road" href="roadmap/#v2-4">
+        <span class="road-ver">v2.4</span>
+        <span class="status st-done">Released</span>
+        <span class="road-title">Parallel runs</span>
+        <span class="road-desc">Several threads with Unison or several MPI processes, 6.8 times as fast on eight cores, a Thrift server per switch, BMv2 1.15.9, 374 test cases.</span>
+      </a>
       <a class="road" href="roadmap/#later">
         <span class="road-ver">Later</span>
         <span class="status st-planned">Planned</span>
         <span class="road-title">Closing the gaps</span>
-        <span class="road-desc">A CLI command for PIFO-tree buckets, one frame copy less, BMv2 fixes upstream.</span>
+        <span class="road-desc">Unison's hybrid simulator, MPI partitions by traffic, scheduling transactions, BMv2 fixes upstream.</span>
       </a>
       <a class="road" href="roadmap/#ideas">
         <span class="road-ver">Ideas</span>

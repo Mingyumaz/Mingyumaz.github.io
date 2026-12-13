@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Roadmap · P4sim</title>
-  <meta name="description" content="Where P4sim is heading: the releases of the ns-3 module for BMv2 P4 switches, from v1.0 to v2.2, and what is planned.">
+  <meta name="description" content="Where P4sim is heading: the releases of the ns-3 module for BMv2 P4 switches, from v1.0 to v2.4, and what is planned.">
   <meta name="author" content="Mingyu Ma">
   <link rel="canonical" href="https://mingyumaz.github.io/p4sim/roadmap/">
   <meta property="og:type" content="website">
@@ -186,6 +186,30 @@
         </article>
       </li>
 
+      <li class="release done" id="v2-4">
+        <span class="release-dot" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+        <article class="release-card">
+          <div class="release-head">
+            <span class="release-ver">v2.4</span>
+            <span class="status st-done">Released</span>
+            <span class="release-when">December 2026</span>
+          </div>
+          <h2>Parallel runs, a Thrift server per switch, and BMv2 1.15.9</h2>
+          <ul>
+            <li><strong>Several threads with Unison for <span class="nw">ns-3</span></strong> (opt-in): <code>P4MtpHelper</code>, built in an <span class="nw">ns-3</span> of <a href="https://github.com/NASA-NJU/UNISON-for-ns-3">Unison for <span class="nw">ns-3</span></a> configured with <code>--enable-mtp</code>, splits the network at switch ports. P4 point-to-point links whose delay is at least <code>minLookahead</code> connect two systems, switched-Ethernet links too with <code>P2P_AND_ETHERNET_LINKS</code>, and Unison runs the systems in parallel. Without congestion, a run gives the same packets, frames and arrival times as the sequential run. The example <code>p4-multithread</code> and the suite <code>p4-mtp-helper</code> run in a CI job with Unison 3.39.</li>
+            <li><strong>Several MPI processes</strong> (opt-in): <code>P4MpiHelper::Partition()</code> gives each node an MPI rank, grouped by switch port as with Unison. <code>P4P2PChannel</code> sends a packet to another rank with <span class="nw">ns-3</span>'s MPI interface, and a switch of another rank starts no BMv2 and no Thrift server. The example and the suite <code>p4-mpi</code> run with one to three ranks; the <code>Dockerfile</code> builds <span class="nw">ns-3</span> with MPI when <code>NS3_MPI=yes</code>, and a CI job runs it on <span class="nw">ns-3.49</span>.</li>
+            <li><strong>How fast, and how to run it:</strong> <a href="https://github.com/RoboNets-Dresden/p4sim/blob/v2.4.0/doc/parallel.md"><code>doc/parallel.md</code></a> says when a parallel run pays, Unison or MPI, the steps, and the rules and limits. <code>p4-benchmark</code> gets <code>--threads</code>, <code>--mpi</code> and <code>--ports=mixed</code>. On a k=8 fat tree on eight cores, 8 threads ran the traffic 6.80 times as fast as the default simulator, 4 MPI ranks 4.30 times, and 8 threads with every link switched Ethernet 7.07 times (<a href="https://github.com/RoboNets-Dresden/p4sim/blob/v2.4.0/doc/performance.md#parallel-runs"><code>doc/performance.md</code></a>).</li>
+            <li><strong>Runtime calls during the run:</strong> each switch runs a Thrift server of its own, which stops with the switch and closes its connections, and a stuck client holds up its own switch only. A runtime call that deletes or clears learned entries no longer changes the learning table while the simulation uses it. This holds with <span class="nw">ns-3</span>'s default simulator too. The new attribute <code>ThriftAddress</code> sets the address the server listens on.</li>
+            <li><strong>BMv2 1.15.9:</strong> <code>install.sh</code> and the <code>Dockerfile</code> build it. <code>remove_header</code> on a member of a header union follows the installed BMv2 (1.15.9: the whole union becomes invalid), and the PSA and PNA <code>Hash</code> with a max of 0 no longer crashes.</li>
+            <li><strong>Flow tables and targets:</strong> the flow-table loader runs more commands of the runtime CLI in the process: the deprecated <code>table_indirect_*</code> forms, <code>reset_state</code>, parser value sets, custom CRCs and the commands that only read and print. A flow table with them no longer starts the Python CLI. <code>TransferBufferSize</code> works with <code>EnableVoqFabric</code>; a program swap on a PNA NIC waits for its output queues; the PSA attribute <code>ClassOfServiceQueues</code> lets <code>class_of_service</code> choose the output queue; a flow table sets the buckets and limits of a PIFO tree with <code>set_node_rate</code> and <code>set_node_limit</code>.</li>
+            <li><strong>Examples and tests:</strong> 42 examples, plus <code>p4-multithread</code> with Unison and <code>p4-mpi</code> with MPI. 24 test suites with 374 cases (2.3: 310); with Unison 25 suites and 395 cases, with MPI 25 suites and 386 cases.</li>
+            <li><strong>Fixes:</strong> the PSA and PNA <code>Hash</code> with a max of 0 crashed the simulation; under Unison, <code>set_queue_rate</code> or <code>set_queue_depth</code> from the runtime CLI crashed the switch; <code>P4Helper::EnableAscii()</code> aborted; a wrong topology file read or wrote out of bounds; a custom header made a round trip through <code>CustomP2PNetDevice</code> in only 2 of its 9 placements, and with <code>ChecksumEnabled</code> nothing arrived; and the other bugs that reviews of this work found.</li>
+            <li><strong>Changed behaviour:</strong> <code>CustomP2PNetDevice</code> no longer has the public helpers of its old parser (<code>RemoveEthernetHeader</code>, <code>GetDstPort</code>, <code>HandleLayer2/3/4</code> and others), the one C++ interface removed. It writes 0xDC into the protocol field before the custom header, and the custom header gets the value it displaced; the examples send the same bytes as before, and on L3 and L4 <code>REPLACE</code> the receiver drops the frame. <code>install.sh</code> rebuilds a BMv2 that it built before, once, to move it to 1.15.9. A target registers its Thrift services with <code>AddThriftService()</code>. The first packet of a per-port rate leaves at once; a wrong topology file stops the example; <code>P4SwitchNetDevice::Send()</code> returns whether a port took the frame; <code>p4-benchmark</code> adds four fields to its <code>RESULT</code> line.</li>
+          </ul>
+          <p class="release-links"><a href="https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.4.0">Release v2.4.0</a> · <a href="https://github.com/RoboNets-Dresden/p4sim/compare/v2.3.0...v2.4.0">Changes since v2.3.0</a></p>
+        </article>
+      </li>
+
       <li class="release planned" id="later">
         <span class="release-dot" aria-hidden="true"></span>
         <article class="release-card">
@@ -195,8 +219,9 @@
           </div>
           <h2>Closing the gaps</h2>
           <ul>
-            <li><strong>Queue schedulers:</strong> a runtime CLI command for the token buckets and limits of a PIFO tree (now only the C++ API), and the scheduling transactions of the PIFO paper when a shaped packet leaves.</li>
-            <li><strong>Speed:</strong> one copy less of each frame between <span class="nw">ns-3</span> and BMv2, and the last flow-table commands that only the Python CLI runs.</li>
+            <li><strong>Parallel runs:</strong> Unison's hybrid simulator (<code>--enable-mtp</code> with <code>--enable-mpi</code>) once Unison fixes its bugs (<a href="https://github.com/NASA-NJU/UNISON-for-ns-3/issues/14">UNISON-for-ns-3#14</a>); BMv2's meters and queues on the switch's clock when an event of another system changes the switch; MPI partitions that weigh the traffic, not only the number of switches.</li>
+            <li><strong>Queue schedulers:</strong> the scheduling transactions of the PIFO paper when a shaped packet leaves.</li>
+            <li><strong>Speed:</strong> fewer allocations per packet, as the time per hop grows with the network, and the few flow-table commands left that only the Python CLI runs (such as <code>swap_configs</code> and <code>port_add</code>), when a flow table needs them.</li>
             <li><strong>BMv2:</strong> fixes for upstream (the log macros, the meter clock, the field fast path, spdlog with C++20, <code>psa_switch_CLI</code>, action profiles), and finding BMv2 through CMake.</li>
           </ul>
         </article>
@@ -211,7 +236,7 @@
           </div>
           <h2>Under consideration</h2>
           <ul>
-            <li>A default size for the transfer buffer, and the transfer buffer with the VOQ traffic manager.</li>
+            <li>A default size for the transfer buffer.</li>
             <li>Target profiles for cut-through with a queue, for PSA and for bridge ports, and a model of the egress pipeline.</li>
             <li>A <code>P4QueueDisc</code>: P4 in an <span class="nw">ns-3</span> queue disc, for NICs and hosts, once it can be tested with a P4 SmartNIC.</li>
             <li>PSA <code>DirectCounter</code> and <code>DirectMeter</code>, and a <code>Counter</code> in PNA programs, once p4c compiles them for BMv2.</li>
