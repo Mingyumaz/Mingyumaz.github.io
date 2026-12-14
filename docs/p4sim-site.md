@@ -13,6 +13,12 @@ The P4sim project site is a hand-written static sub-site of this Hexo blog. This
 
 ## Change log
 
+### 2026-12-14 · Isometric packet walkthrough
+
+- Replaced the three independent moving symbols with one synchronized packet walkthrough, a projected chassis, an illustrative packet inspector, native stage selectors and playback controls.
+- Kept the Overview copy and links. Added a fallback that exposes all three code panels when scripting is disabled.
+- No changes to the Roadmap, Inside the switch or the shared player and theme scripts.
+
 ### 2026-12-14 · P4sim 2.4
 
 Brings the three pages up to [release v2.4.0](https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.4.0) (published 2026-12-13, tag on `f68967e`). The release notes and the README, `doc/parallel.md`, `doc/performance.md` (Parallel runs), `doc/examples.md`, `doc/getting-started.md`, `doc/switch.md`, `test/Readme.md`, `doc/TODO.md`, `.github/workflows/docker.yml`, `model/p4-controller.h` and `model/custom-p2p-net-device.h` of the tag are the sources, with `git diff v2.3.0 v2.4.0`. `main` already has p4sim pull requests #172 to #175 after the tag (parallel results under congestion, a weekly CI check, the clock of changes from another system, the README's longer feature list); the pages describe the release, with the two exceptions below, so the roadmap has no "Next" card.
@@ -310,6 +316,14 @@ done
 3. GitHub Pages caches pages for a few minutes: reload with Ctrl+F5 if the old page still shows.
 
 If a deploy fails, open the run in the Actions tab. A failed `npm ci` usually means `package-lock.json` is out of date. The deploy job also needs Settings → Pages → Source to be **GitHub Actions**.
+
+## Motion
+
+Only the Overview loads `assets/motion.css` and `assets/pipeline.js`. The schematic in `index.html` illustrates a V1model path. Its 1.4 s setup, 9.65 s packet cycle and 1.7 s maximum inspection are presentation timings, not simulation measurements. The control pulse runs once at startup and again on replay. The controller can be inspected separately. Eth, IPv4 and Payload are one illustrative example. The port, queue and table symbols show a forwarding sequence, not live simulator state or a count of physical components.
+
+Hover or focus to preview a stage. Click, tap, Enter or Space pins it. Select it again, press Escape or use the play control to return to the timeline. Pause holds the current frame. The animation clock stops when the diagram leaves the viewport, when the document is hidden or when reduced motion is requested. In reduced motion mode the controls are hidden and selection changes are immediate. With no script the diagram stays readable and static.
+
+For another stage, add a labelled SVG group with class `part chip` and a unique `data-part`. The two axes of the SVG projection are (1, -0.5) and (1, 0.5). Paint the sockets first, then the chips in reverse order for correct occlusion. JavaScript restores forward order for the stage buttons. Update `stages`, the absolute projected destinations in `steps`, and the manual inspection position. Extend `glyph` and the matching detail group. Test keyboard order, focus, touch, static rendering and both themes. Do not copy illustrative timings into the Inside player.
 
 ## How the "Inside the switch" page works
 
