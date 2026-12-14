@@ -197,29 +197,6 @@ strong { font-weight: 650; }
   border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 4px 11px;
 }
 
-.hero-figure { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); }
-@media (max-width: 600px) { .hero-figure { padding: 6px; border-radius: 14px; } }
-.pipeline { display: block; width: 100%; height: auto; font-family: var(--font-sans); }
-.pipeline .d-frame { fill: none; stroke: var(--border); stroke-dasharray: 5 5; }
-.pipeline .d-mono { font-family: var(--font-mono); font-size: 11px; }
-.pipeline .d-muted { fill: var(--muted); }
-.pipeline .d-label { fill: var(--text); font-size: 13px; font-weight: 600; }
-.pipeline .d-title { fill: var(--text); font-size: 14px; font-weight: 700; }
-.pipeline .d-ctrl { fill: var(--violet-soft); stroke: var(--violet); stroke-width: 1.2; }
-.pipeline .d-arrow { stroke: var(--violet); stroke-width: 1.6; fill: none; }
-.pipeline .d-arrow-head { stroke: var(--violet); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.pipeline .d-switch { fill: var(--surface-2); stroke: var(--accent); stroke-width: 1.6; }
-.pipeline .d-pill { fill: var(--accent); }
-.pipeline .d-pill-text { fill: var(--on-accent); font-size: 11px; font-weight: 700; font-family: var(--font-mono); }
-.pipeline .d-stages rect { fill: var(--surface); stroke: var(--border); stroke-width: 1.2; }
-.pipeline .d-stages rect.d-tm { fill: var(--amber-soft); stroke: var(--amber); }
-.pipeline .d-stage-text text { fill: var(--text); font-size: 12px; font-weight: 600; }
-.pipeline .d-host { fill: var(--surface); stroke: var(--text); stroke-width: 1.2; }
-.pipeline .d-link { stroke: var(--text); stroke-width: 1.6; fill: none; }
-.pipeline .d-port { fill: var(--accent); }
-.pipeline .d-pkt { fill: var(--amber); stroke: var(--surface); stroke-width: 1.2; }
-@media (prefers-reduced-motion: reduce) { .pipeline .d-packets { display: none; } }
-
 /* "More detail" link under the hero figure */
 .more-detail {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px;

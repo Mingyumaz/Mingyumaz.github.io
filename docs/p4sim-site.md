@@ -13,6 +13,20 @@ The P4sim project site is a hand-written static sub-site of this Hexo blog. This
 
 ## Change log
 
+### 2026-12-14 · Overview hero: width, colours, cleanup
+
+Review fixes for the walkthrough below.
+
+- **Width:** the Overview's hero and topbar go back to the 1120 px `.wrap` of the other sections and pages. Before, `motion.css` widened both to 1390 px on the Overview only, so its topbar did not line up with the other pages. Below 960 px the diagram is at most 740 px wide and starts at the left edge of the text.
+- **Colours:** the colours that carry meaning on the board are now `--b-*` tokens on `.bench` in `motion.css`: the stages, the header fields, the control plane and the text on the board. The SVG takes them through classes instead of fixed values. Near-duplicate shades are merged:
+  - Eth `#deadff` → `#dbabff`;
+  - IPv4 `#81caff` → `#69b7ff`;
+  - payload `#37f4ce` → `#5fe0cc`;
+  - the control pulse `#bd8cff` → `#bf9aff`;
+  - the board text → `#e8f4ff`.
+- **Cleanup:** `style.css` loses the unused rules of the old hero figure (`.hero-figure`, `.pipeline`; 22 lines, 1.8 KB). `motion.css` merges repeated selectors and media queries: the base rules first, then the widths from wide to narrow, then motion.
+- **Size:** `motion.css` and `pipeline.js` are 20.9 KB, 6.8 KB with gzip. With the removed `style.css` rules, the Overview loads about 19 KB more CSS and JS than before the walkthrough.
+
 ### 2026-12-14 · Isometric packet walkthrough
 
 - Replaced the three independent moving symbols with one synchronized packet walkthrough, a projected chassis, an illustrative packet inspector, native stage selectors and playback controls.
@@ -219,6 +233,8 @@ source/p4sim/
 └── assets/
     ├── style.css         shared design tokens (light/dark), layout and components of all pages
     ├── main.js           theme toggle, copy buttons on code blocks, tabs
+    ├── motion.css        Overview only: the hero, the isometric board, its controls and --b-* colour tokens
+    ├── pipeline.js       Overview only: the packet walkthrough in the hero (see Motion)
     ├── inside.css        stage, player controls, chapter-specific marks, queue model
     ├── inside.js         step player engine, the five chapters, the queue model (strict priority or PIFO)
     ├── p4sim-architecture.drawio.svg   architecture figure on the overview, a copy of P4sim's
@@ -322,6 +338,21 @@ If a deploy fails, open the run in the Actions tab. A failed `npm ci` usually me
 Only the Overview loads `assets/motion.css` and `assets/pipeline.js`. The schematic in `index.html` illustrates a V1model path. Its 1.4 s setup, 9.65 s packet cycle and 1.7 s maximum inspection are presentation timings, not simulation measurements. The control pulse runs once at startup and again on replay. The controller can be inspected separately. Eth, IPv4 and Payload are one illustrative example. The port, queue and table symbols show a forwarding sequence, not live simulator state or a count of physical components.
 
 Hover or focus to preview a stage. Click, tap, Enter or Space pins it. Select it again, press Escape or use the play control to return to the timeline. Pause holds the current frame. The animation clock stops when the diagram leaves the viewport, when the document is hidden or when reduced motion is requested. In reduced motion mode the controls are hidden and selection changes are immediate. With no script the diagram stays readable and static.
+
+**Layout:**
+- The hero uses the `.wrap` width of every other section (1120 px), so its text lines up with the topbar and the sections below.
+- Do not widen `.hero-grid` or `.topbar-inner` on one page only.
+- `motion.css` lists the base rules first, then the media queries from wide to narrow, then the motion rules.
+
+**Colours:**
+- The board is dark in both themes, like the stages of Inside the switch.
+- The colours that carry meaning are the `--b-*` tokens on `.bench` in `motion.css`:
+  - stages: `--b-mint` (Parser, Deparser), `--b-sky` (Ingress, Egress), `--b-amber` (Queues), `--b-violet` (the control plane);
+  - header fields: `--b-lilac` (Eth), `--b-sky` (IPv4), `--b-mint` (payload);
+  - the readout and the text on the board: `--b-ink`, `--b-ink-2`, `--b-panel`, `--b-panel-2`, `--b-edge`.
+- Use these tokens for anything new that stands for a stage or a field.
+- The shading in the SVG's `<defs>` (board, sockets, dies, ports, hosts) and the readout's fills are fixed artwork colours.
+- Hero elements outside the board use the page tokens (`--accent`, `--violet`, `--muted` …).
 
 For another stage, add a labelled SVG group with class `part chip` and a unique `data-part`. The two axes of the SVG projection are (1, -0.5) and (1, 0.5). Paint the sockets first, then the chips in reverse order for correct occlusion. JavaScript restores forward order for the stage buttons. Update `stages`, the absolute projected destinations in `steps`, and the manual inspection position. Extend `glyph` and the matching detail group. Test keyboard order, focus, touch, static rendering and both themes. Do not copy illustrative timings into the Inside player.
 

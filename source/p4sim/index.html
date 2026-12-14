@@ -192,7 +192,7 @@
               <path stroke="#64ffe8" stroke-width="3" d="M123 2h10m-10 6h10m-10 6h10"/>
             </g>
             <g transform="matrix(1 -.5 0 1 190 435)">
-              <text x="15" y="34" fill="#def6ff" font-size="16.5" font-weight="650">P4SwitchNetDevice</text>
+              <text x="15" y="34" class="plate" font-size="16.5" font-weight="650">P4SwitchNetDevice</text>
               <rect x="176" y="18" width="57" height="20" rx="4" fill="#48dfc7"/>
               <text x="184" y="33" fill="#082236" font-size="15" font-weight="750">BMv2</text>
               <use href="#rack-port" x="250" y="20"/><use href="#rack-port" x="376" y="20"/>
@@ -216,7 +216,7 @@
           <path class="control-wire" d="M126 90 276 165V266"/>
           <path class="control-wire" d="M120 94 269 169V266" opacity=".33"/>
           <g transform="translate(126 78)">
-            <g color="#bf9aff"><use href="#die"/></g>
+            <use href="#die"/>
             <g transform="matrix(1 -.5 1 .5 0 0)" stroke="#e8d6ff" stroke-width="4">
               <path d="M-23-15h46m-46 15h46m-46 15h46"/>
               <g class="dial" fill="#8452d4"><circle cx="-10" cy="-15" r="5"/><circle cx="9" r="5"/><circle cx="-10" cy="15" r="5"/></g>
@@ -227,7 +227,7 @@
           <text x="244" y="142" class="micro api">runtime API</text>
           <path class="focus-ring" d="M36 78 126 33 216 78v32l-90 45-90-45Z"/>
         </g>
-        <g class="command" aria-hidden="true" color="#bd8cff" opacity="0"><use href="#cell"/></g>
+        <g class="command" aria-hidden="true" opacity="0"><use href="#cell"/></g>
         <g aria-hidden="true">
           <path d="M52 255 172 315 588 107 709 42" class="flight"/>
           <g class="station" transform="translate(52 242)"><use href="#host"/><text y="-52">Host A</text></g>
@@ -239,11 +239,10 @@
           <g class="lift">
             <use href="#die"/>
             <path d="M-81 0 0-40 81 0 0 40Z" class="bloom"/>
-            <g class="symbol"><rect x="-25" y="-15" width="50" height="30" rx="5"/><g class="pack"><path d="M-16-9V9" stroke="#deadff"/><path d="M-6-9V9" stroke="#81caff"/><path d="M4-9V9M13-9V9"/></g></g>
+            <g class="symbol"><rect x="-25" y="-15" width="50" height="30" rx="5"/><g class="pack"><path d="M-16-9V9"/><path d="M-6-9V9"/><path d="M4-9V9M13-9V9"/></g></g>
             <text transform="matrix(1 -.5 0 1 41 37)" class="die-name">Deparser</text>
             <path class="focus-ring" d="M-87 0 0-44 87 0V32L0 76-87 32Z"/>
           </g>
-
         </g>
         <g class="part chip" transform="translate(484 159)" data-part="Egress">
           <path class="lightwell" d="M-78 4 0 43 78 4V48L0 87-78 48Z"/>
@@ -255,7 +254,6 @@
             <text transform="matrix(1 -.5 0 1 41 37)" class="die-name">Egress</text>
             <path class="focus-ring" d="M-87 0 0-44 87 0V32L0 76-87 32Z"/>
           </g>
-
         </g>
         <g class="part chip" transform="translate(380 211)" data-part="Queues">
           <path class="lightwell" d="M-78 4 0 43 78 4V48L0 87-78 48Z"/>
@@ -266,7 +264,6 @@
             <text transform="matrix(1 -.5 0 1 41 37)" class="die-name">Queues</text>
             <path class="focus-ring" d="M-87 0 0-44 87 0V32L0 76-87 32Z"/>
           </g>
-
         </g>
         <g class="part chip" transform="translate(276 263)" data-part="Ingress">
           <path class="lightwell" d="M-78 4 0 43 78 4V48L0 87-78 48Z"/>
@@ -278,7 +275,6 @@
             <text transform="matrix(1 -.5 0 1 41 37)" class="die-name">Ingress</text>
             <path class="focus-ring" d="M-87 0 0-44 87 0V32L0 76-87 32Z"/>
           </g>
-
         </g>
         <g class="part chip" transform="translate(172 315)" data-part="Parser">
           <path class="lightwell" d="M-78 4 0 43 78 4V48L0 87-78 48Z"/>
@@ -286,17 +282,16 @@
             <use href="#die"/>
             <path d="M-81 0 0-40 81 0 0 40Z" class="bloom"/>
             <g class="symbol"><path d="M-25-10v-10h10m30 0h10v10m0 20v10h-10m-30 0h-10V10"/>
-              <g class="unpack"><rect x="-18" y="-10" width="9" height="20" fill="#deadff"/><rect x="-5" y="-10" width="8" height="20" fill="#81caff"/><rect x="7" y="-10" width="11" height="20" fill="currentColor"/></g></g>
+              <g class="unpack"><rect x="-18" y="-10" width="9" height="20"/><rect x="-5" y="-10" width="8" height="20"/><rect x="7" y="-10" width="11" height="20" fill="currentColor"/></g></g>
             <text transform="matrix(1 -.5 0 1 41 37)" class="die-name">Parser</text>
             <path class="focus-ring" d="M-87 0 0-44 87 0V32L0 76-87 32Z"/>
           </g>
-
         </g>
         <g class="packet" opacity="0" aria-hidden="true">
           <ellipse rx="27" ry="13" fill="#43fff0" filter="url(#soft)"/>
-          <g class="payload" color="#37f4ce"><use href="#cell" x="-18" y="9"/></g>
-          <g class="network" color="#69b7ff"><use href="#cell"/></g>
-          <g class="ether" color="#dbabff"><use href="#cell" x="18" y="-9"/></g>
+          <g class="payload"><use href="#cell" x="-18" y="9"/></g>
+          <g class="network"><use href="#cell"/></g>
+          <g class="ether"><use href="#cell" x="18" y="-9"/></g>
         </g>
         <g class="legend" text-anchor="end">
           <text x="732" y="437">match-action pipeline + traffic manager</text>
