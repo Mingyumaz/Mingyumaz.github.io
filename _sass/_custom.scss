@@ -1,0 +1,9 @@
+// Local rules of this site, loaded last by assets/css/main.scss.
+
+// Venue badge of a publication: the theme's general "div" text colour wins over
+// the badge colour, so the label was dark on the dark blue badge. Make it white.
+.publications ol.bibliography li .abbr abbr,
+.publications ol.bibliography li .abbr abbr div,
+.publications ol.bibliography li .abbr abbr a {
+  color: #fff !important;
+}
