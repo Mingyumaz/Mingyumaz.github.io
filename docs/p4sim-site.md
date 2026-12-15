@@ -1,17 +1,24 @@
 # P4sim website: change log and development guide
 
-The P4sim project site is a hand-written static sub-site of this Hexo blog. This file records what has been built so far, how it is built and published, and how to keep developing it.
+The P4sim project site is a hand-written static sub-site of this personal site (Jekyll with al-folio; before 2026-12-15 a Hexo blog). This file records what has been built so far, how it is built and published, and how to keep developing it.
 
 | | |
 |---|---|
 | Live site | <https://mingyumaz.github.io/p4sim/> |
 | Pages | Overview `/p4sim/` · Inside the switch `/p4sim/inside/` · Roadmap `/p4sim/roadmap/` |
 | Source | [`source/p4sim/`](../source/p4sim/) in this repository |
-| Generator | Hexo 8.1.2 with the Fluid theme; `source/p4sim/**` is copied as is (`skip_render`) |
+| Generator | None for these pages: `bin/build.sh` copies `source/p4sim/` to `_site/p4sim/` as it is, after Jekyll has built the personal pages |
 | Publishing | [`.github/workflows/pages.yml`](../.github/workflows/pages.yml), on every push to `main` |
 | Project | [RoboNets-Dresden/p4sim](https://github.com/RoboNets-Dresden/p4sim); overview, roadmap and the 2.4 parts of Inside the switch last checked against release v2.4.0 (`f68967e`, 2026-12-13) |
 
 ## Change log
+
+### 2026-12-15 · Personal site: from Hexo to al-folio
+
+- The pages around the P4sim site (home, publications, projects) are now built by Jekyll with the [al-folio](https://github.com/alshedivat/al-folio) starter (v1.x): `_config.yml`, `_pages/`, `_projects/`, `_bibliography/papers.bib`, `_data/`. Hexo, the Fluid theme and the "Hello World" post were removed.
+- `source/p4sim/`, `source/Hong-Lou-Meng/` and `source/Wu-Shi-Shi-Tou-Ji/` did not move and did not change. Jekyll does not read `source/` (`exclude`); `bin/build.sh` copies the three folders into `_site/` after the Jekyll build, and the workflow checks with `diff -r` that the copies are the same.
+- `pages.yml` now also runs on pull requests (build and check only, no deploy).
+- Dependabot follows the Ruby gems and the GitHub Actions; npm is not used any more.
 
 ### 2026-12-14 · Overview hero: width, colours, cleanup
 
@@ -244,10 +251,11 @@ source/p4sim/
 
 Related configuration:
 
-- `_config.yml`: `skip_render: p4sim/**`. Hexo copies these files byte for byte and does not wrap them in the blog theme.
-- `themes/fluid/_config.yml`: the navbar entry `{ key: "P4sim", link: "/p4sim/" }`.
-- `.github/workflows/pages.yml`: build and deploy.
-- `.github/dependabot.yml`: npm updates for Hexo.
+- `_config.yml`: `exclude: source/`. Jekyll does not read these files.
+- `bin/build.sh`: builds the personal pages with Jekyll, then copies `source/p4sim/` (and the two other static folders) into `_site/`, byte for byte.
+- `_pages/more.md`, `_projects/p4sim.md`: the links from the personal pages to `/p4sim/`.
+- `.github/workflows/pages.yml`: build, check and deploy.
+- `.github/dependabot.yml`: updates of the Ruby gems and the GitHub Actions.
 
 ## Development workflow
 
@@ -276,7 +284,7 @@ Serve the source folder directly, which is the fastest way to preview:
 python3 -m http.server 8417 --directory source
 ```
 
-Then open <http://localhost:8417/p4sim/>, `/p4sim/inside/` or `/p4sim/roadmap/`. To preview the whole blog, run `npx hexo server` instead.
+Then open <http://localhost:8417/p4sim/>, `/p4sim/inside/` or `/p4sim/roadmap/`. To preview the whole site, build it (step 4) and serve `_site` the same way.
 
 Check each change in these conditions:
 
@@ -287,23 +295,21 @@ Check each change in these conditions:
 
 ### 4. Check the build
 
-Use Node 24, as the workflow does:
+Check the JavaScript, then build the whole site. The build needs Ruby 3.3 with the gems of `Gemfile.lock`; the Docker image of al-folio has them:
 
 ```bash
 node --check source/p4sim/assets/inside.js
-npm ci
-npx hexo generate
+docker run --rm -v "$PWD":/srv/jekyll -w /srv/jekyll --entrypoint bash amirpourmand/al-folio:latest \
+  -c "bundle check || bundle install; bash bin/build.sh"
 ```
 
-Every file in `source/p4sim/` must come out unchanged in `public/p4sim/`:
+Every file in `source/p4sim/` must come out unchanged in `_site/p4sim/` (the workflow runs the same check):
 
 ```bash
-(cd source/p4sim && find . -type f) | while read -r f; do
-  cmp -s "source/p4sim/$f" "public/p4sim/$f" && echo "same  $f" || echo "DIFF  $f"
-done
+diff -r source/p4sim _site/p4sim && echo same
 ```
 
-`public/` and `db.json` are ignored by git; never commit them.
+`_site/` and the Jekyll caches are ignored by git; never commit them.
 
 ### 5. Commit
 
@@ -315,7 +321,7 @@ done
 
 - Push the branch (SSH remote `git@github.com:Mingyumaz/Mingyumaz.github.io.git`) and open a pull request to `main`. In the description, list the visible changes and how they were tested.
 - Website pull requests need **one review** by the maintainer. Pull requests to the P4sim code itself need two.
-- Pull requests have no CI checks: the Pages workflow runs only on `main`.
+- A pull request runs the build job of the Pages workflow (build and `diff -r` check, no deploy).
 
 ### 7. Merge, deploy, verify
 
@@ -331,7 +337,7 @@ done
 
 3. GitHub Pages caches pages for a few minutes: reload with Ctrl+F5 if the old page still shows.
 
-If a deploy fails, open the run in the Actions tab. A failed `npm ci` usually means `package-lock.json` is out of date. The deploy job also needs Settings → Pages → Source to be **GitHub Actions**.
+If a deploy fails, open the run in the Actions tab. A failed `bundle install` usually means `Gemfile.lock` does not match `Gemfile`. The deploy job also needs Settings → Pages → Source to be **GitHub Actions**.
 
 ## Motion
 

@@ -1,9 +1,11 @@
-# Build the Hexo site and publish it with GitHub Pages.
+# Build the site (Jekyll with al-folio, plus the static sub-sites in source/) and publish it with GitHub Pages.
 # Needs Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Deploy site to GitHub Pages
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -14,7 +16,7 @@ permissions:
 
 # One deployment at a time; a newer push waits for the running one.
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
@@ -22,18 +24,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3.5"
+          bundler-cache: true
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npx hexo generate
+      - name: Install ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
+      - name: Build
+        run: PURGE=1 bin/build.sh
+      - name: Check that the static sub-sites are unchanged
+        run: |
+          for d in p4sim Hong-Lou-Meng Wu-Shi-Shi-Tou-Ji; do
+            diff -r "source/$d" "_site/$d"
+          done
       - uses: actions/configure-pages@v6
+        if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
         with:
-          path: public
+          path: _site
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:
