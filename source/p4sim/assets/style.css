@@ -211,6 +211,7 @@ strong { font-weight: 650; }
   transition: transform 0.2s;
 }
 .more-detail:hover .arrow { transform: translateX(3px); }
+.more-detail-gap { margin-top: 32px; }
 @media (prefers-reduced-motion: reduce) { .more-detail, .more-detail .arrow { transition: none; } }
 
 /* ---------- sections ---------- */

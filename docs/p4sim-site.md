@@ -5,13 +5,22 @@ The P4sim project site is a hand-written static sub-site of this personal site (
 | | |
 |---|---|
 | Live site | <https://mingyumaz.github.io/p4sim/> |
-| Pages | Overview `/p4sim/` · Inside the switch `/p4sim/inside/` · Roadmap `/p4sim/roadmap/` |
+| Pages | Overview `/p4sim/` · Inside the switch `/p4sim/inside/` · Tools `/p4sim/tools/` · Roadmap `/p4sim/roadmap/` |
 | Source | [`source/p4sim/`](../source/p4sim/) in this repository |
-| Generator | None for these pages: `bin/build.sh` copies `source/p4sim/` to `_site/p4sim/` as it is, after Jekyll has built the personal pages |
+| Generator | None for these pages: `bin/build.sh` copies `source/p4sim/` to `_site/p4sim/` as it is, after Jekyll has built the personal pages. The replay data of the Tools page comes from a run of p4sim-tools, through `bin/p4sim-tools-run.py` (see How the Tools page works) |
 | Publishing | [`.github/workflows/pages.yml`](../.github/workflows/pages.yml), on every push to `main` |
 | Project | [RoboNets-Dresden/p4sim](https://github.com/RoboNets-Dresden/p4sim); overview, roadmap and the 2.4 parts of Inside the switch last checked against release v2.4.0 (`f68967e`, 2026-12-13) |
 
 ## Change log
+
+### 2026-12-16 · Tools page
+
+A page for [p4sim-tools](https://github.com/RoboNets-Dresden/p4sim-tools), the companion repository that runs P4sim experiments from one YAML file.
+
+- **Page:** `tools/index.html`, linked from the topnav of every page and from a card in the Overview's Workflow section ("Or without C++"). The hero, an animated walkthrough of one scenario, nine cards with the keys of a scenario, and how to run the example.
+- **Walkthrough:** the file `fat-tree-web-search.yaml` on the left, a fat tree with k = 4 on the right (20 switches, 16 hosts, 48 links). Five steps light up the keys they explain: Network, Routes (the four equal paths of ECMP), Traffic (the 50 flows of the web search workload and the queues, replayed from the run), Telemetry (an INT probe hop by hop) and Checks (the 8 checks of `expect`).
+- **Data:** a real run, not made-up numbers. `bin/p4sim-tools-run.py` reads the results of one run of the example and writes `assets/tools-run.js` and the two generated regions of the page.
+- **Size:** `tools.css`, `tools.js` and `tools-run.js` are 32.6 KB, 11.2 KB with gzip; the page loads them only on itself.
 
 ### 2026-12-15 · Personal site: from Hexo to al-folio
 
@@ -237,6 +246,7 @@ source/p4sim/
 ├── index.html            overview page
 ├── roadmap/index.html    roadmap page
 ├── inside/index.html     "Inside the switch": SVG stages, step texts, live queue model markup
+├── tools/index.html      p4sim-tools: hero, the walkthrough of one scenario, keys, how to run it
 └── assets/
     ├── style.css         shared design tokens (light/dark), layout and components of all pages
     ├── main.js           theme toggle, copy buttons on code blocks, tabs
@@ -244,6 +254,9 @@ source/p4sim/
     ├── pipeline.js       Overview only: the packet walkthrough in the hero (see Motion)
     ├── inside.css        stage, player controls, chapter-specific marks, queue model
     ├── inside.js         step player engine, the five chapters, the queue model (strict priority or PIFO)
+    ├── tools.css         Tools only: the walkthrough (file, network, panels, controls) and --t-* colour tokens
+    ├── tools.js          Tools only: the step player of the walkthrough
+    ├── tools-run.js      Tools only: the replay data, written by bin/p4sim-tools-run.py; do not edit
     ├── p4sim-architecture.drawio.svg   architecture figure on the overview, a copy of P4sim's
     ├── p4sim-architecture.png          PNG export of it, for og:image
     └── favicon.svg
@@ -253,6 +266,7 @@ Related configuration:
 
 - `_config.yml`: `exclude: source/`. Jekyll does not read these files.
 - `bin/build.sh`: builds the personal pages with Jekyll, then copies `source/p4sim/` (and the two other static folders) into `_site/`, byte for byte.
+- `bin/p4sim-tools-run.py`: writes the replay data of the Tools page from a run of p4sim-tools (see How the Tools page works). The build does not run it.
 - `_pages/more.md`, `_projects/p4sim.md`: the links from the personal pages to `/p4sim/`.
 - `.github/workflows/pages.yml`: build, check and deploy.
 - `.github/dependabot.yml`: updates of the Ruby gems and the GitHub Actions.
@@ -439,6 +453,42 @@ Expected results of the presets, useful as a regression check after edits. Measu
 - The three flows of chapter 3 use `--f1` `#3b82f6`, `--f2` `#d97706` and `--f3` `#0d9488`. This set passed a colour-blindness separation and contrast check on the dark stage (`#0a1018`) and on both page surfaces (`#ffffff`, `#121a23`). Keep this order. Chapter 4 uses the same colours for its three flows. Flow packets also carry their number (in chapter 4 their rank, with the flow as a small `f1` tag above), so their identity never depends on colour alone.
 - Red (`--s-red`, `#ef4444`) means drops and waiting, and nothing else.
 
+## How the Tools page works
+
+### Markup
+
+- `div.tl-player[data-tools-player]` holds the file (`.tl-file`, a `pre` with one `span.yl` per line) and the stage (`.tl-stage`: `svg.tl-net`, the readout, five `.tl-panels` with `data-panel` 1 to 5), then the controls (five step buttons and play/pause).
+- Two regions of the HTML are generated; do not edit them by hand: `<!-- generated: scenario -->` (the lines of the YAML, each with `data-step`, the step whose keys it holds) and `<!-- generated: network -->` (the links, switches and hosts of the SVG, from `network.json`). The lines of the YAML have no newline between them: each `span.yl` is a block, and a newline in the `pre` would add an empty line.
+- Elements with `data-fill` and `data-count` get their text from the data.
+- Without JavaScript, the `noscript` style shows all panels, and the page reads as text.
+
+### The player (`tools.js`)
+
+- `STEPS` has a duration and a `draw(ms)` for each step. `enter(s)` clears the stage, shows the panel and highlights the lines of the step; `draw` draws the state at a time in the step, so any step can start at any point.
+- It plays only while the stage is on screen (`IntersectionObserver`, 35 %) and the tab is visible; it holds 1.8 s at the end of a step. A step button jumps to its step; when paused, or with reduced motion, it draws the end of the step. With reduced motion there is no play button.
+- Traffic: each frame is 2 ms of the run (46 ms on screen). A link takes the colour of the most packets that waited at its ports in that frame (`--t-q1` 2 to 9 packets, `--t-q2` 10 to 29, `--t-q3` 30 to 59, `--t-q4` 60 and more; the legend in the panel says the same); each active flow has three dots on its path.
+
+### The data (`bin/p4sim-tools-run.py`)
+
+Run the example in a container of P4sim with p4sim-tools (see the p4sim-tools tutorial), copy its results folder out, and keep what the runner printed:
+
+```bash
+python3 contrib/p4sim-tools/python/p4sim_scenario.py run --no-build --out /tmp/site-run \
+    contrib/p4sim-tools/examples/scenarios/fat-tree-web-search.yaml > /tmp/site-run.log 2>&1
+# outside the container
+docker cp <container>:/tmp/site-run run && docker cp <container>:/tmp/site-run.log run.log
+bin/p4sim-tools-run.py run run.log
+```
+
+- The script reads `network.json`, `tables/`, `fct.csv`, `flows.csv`, `queue_depth.csv`, `int.csv`, `counters.csv`, `run.json` and `scenario.yaml`. It routes each flow as the switches do (longest prefix, then ECMP with CRC-16/ARC over the five-tuple and the entries of `ecmp_nhop`) and checks the path of the INT probe against that.
+- It writes `assets/tools-run.js` and the two generated regions. Commit them together.
+- Run it again when the example, the routes of p4sim-tools or the format of its results change.
+
+### Colours
+
+- Tokens `--t-*` on `.tl-player` in `tools.css`: the switch tiers core `#bf9aff`, aggregation `#69b7ff`, edge `#5fe0cc` (the colours of the Overview board), queues `--t-q1` to `--t-q4` from amber to red. The stage is dark in both themes.
+- Red is for the longest queues only, as on the other pages.
+
 ## Facts to keep in sync with P4sim
 
 The pages state these facts. When P4sim changes, check them and update the pages and this list.
@@ -498,6 +548,18 @@ Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapter
 | Custom headers: protocol number `0xDC`; `ADD_BEFORE`, `REPLACE`, `ADD_AFTER` on layers 2 to 4; the field in front holds 0xDC and the custom header's protocol field the value it displaced; the six ADD placements and layer 2 `REPLACE` make a round trip, the receiver drops layer 3 and 4 `REPLACE`; after IPv4 the IPv4 length counts the custom header; the receiver takes off only the Ethernet and the custom header | `model/custom-header.h`, `model/custom-p2p-net-device.h` (`SetCustomHeader()`, `CheckCustomHeader()`), `model/custom-p2p-net-device.cc`, release v2.4.0 (#170) |
 | PIFO-tree buckets from `NodeRates` or the flow-table command `set_node_rate` | `README.md` (Switch Parameters), release v2.4.0 |
 | `basic_tunnel` fields `proto_id` and `dst_id` (16 bits each) | `examples/p4-basic-tunnel.cc`, `examples/p4src/basic_tunnel/` |
+
+Tools (checked against p4sim-tools `main` after the PR that adds `fat-tree-web-search.yaml`):
+
+| Fact on the site | Source in p4sim-tools |
+|---|---|
+| The walkthrough is one run of `examples/scenarios/fat-tree-web-search.yaml`: the numbers, paths and queues on the page come from its results | `assets/tools-run.js`, `bin/p4sim-tools-run.py` |
+| The keys of a scenario and what each card says (topologies line, star, leaf-spine, fat tree; ECMP or single paths; streams with Ethernet, VLAN, IPv4, UDP, VXLAN and custom headers; web search and data mining workloads; INT-MD; checks; sweeps; threads with Unison) | `doc/scenario.md`, `doc/sweep.md` |
+| A group of `ecmp_nhop` has 16 entries for each next switch, in an order of each switch; the step Routes shows the 32 entries of edge1 | `doc/scenario.md` (routing), `model/p4-scenario.cc` |
+| A failed check exits with 3 | `doc/scenario.md` (expect) |
+| P4sim on ns-3.39 to ns-3.49; queue samples need P4sim's queue traces (p4sim #183); threads need Unison with `--enable-mtp` | `README.md` (Requirements) |
+| No release yet, `version: 0` | `README.md`, `doc/scenario.md` |
+| Docker image build 6 to 30 minutes; `test/ci.sh` builds and runs the tests and examples | `README.md`, `doc/tutorial.md` |
 
 ## Open items
 
