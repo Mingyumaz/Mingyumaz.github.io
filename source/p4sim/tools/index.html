@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>p4sim-tools · P4sim</title>
+  <meta name="description" content="p4sim-tools runs P4sim experiments from one YAML file: topologies with their routes, traffic, data-center workloads, telemetry and INT, checks of the results, and parameter sweeps.">
+  <meta name="author" content="Mingyu Ma">
+  <link rel="canonical" href="https://mingyumaz.github.io/p4sim/tools/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="p4sim-tools · P4sim">
+  <meta property="og:description" content="A whole P4sim experiment in one YAML file, replayed on a fat tree.">
+  <meta property="og:url" content="https://mingyumaz.github.io/p4sim/tools/">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <script>
+    try {
+      var t = localStorage.getItem("p4sim-theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/tools.css">
+  <noscript><style>
+    .tl-controls { display: none; }
+    .tl-panel { display: block; }
+    .ft-node, .ft-link { opacity: 1; }
+  </style></noscript>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="../" aria-label="P4sim home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8"/><path d="M8 11h6M8 16h10M8 21h6"/><circle cx="23" cy="11" r="2"/><circle cx="23" cy="21" r="2"/></svg>
+      <span>P4sim</span>
+    </a>
+    <nav class="topnav" aria-label="Pages">
+      <a href="../">Overview</a>
+      <a href="../inside/">Inside the switch</a>
+      <a href="./" aria-current="page">Tools</a>
+      <a href="../#start">Get started</a>
+      <a href="../#examples">Examples</a>
+      <a href="../roadmap/">Roadmap</a>
+    </nav>
+    <div class="topbar-actions">
+      <a class="icon-btn" href="https://github.com/RoboNets-Dresden/p4sim-tools" aria-label="p4sim-tools on GitHub" title="p4sim-tools on GitHub">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 019.5 3.5a8.5 8.5 0 1011 11z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero hero-sm">
+  <div class="wrap">
+    <p class="eyebrow">p4sim-tools</p>
+    <h1>A whole experiment in one file</h1>
+    <p class="lead">p4sim-tools runs P4sim experiments from one YAML file: the network and its routes, the traffic, what to measure, and what the results must show. A runner builds the simulation in ns-3, runs it and writes the results as CSV files, without any C++.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/RoboNets-Dresden/p4sim-tools">p4sim-tools on GitHub</a>
+      <a class="btn" href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/tutorial.md">Tutorial</a>
+      <a class="btn btn-ghost" href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/scenario.md">Scenario format</a>
+    </div>
+    <ul class="facts" aria-label="Facts">
+      <li>YAML or JSON, with a JSON Schema</li>
+      <li>ns-3.39 to ns-3.49</li>
+      <li>Results as CSV</li>
+      <li>Apache-2.0</li>
+    </ul>
+  </div>
+</section>
+
+<section class="section" id="demo">
+  <div class="wrap">
+    <p class="eyebrow">One file, one run</p>
+    <h2>A fat tree with ECMP, DCTCP and INT</h2>
+    <p class="section-lead">The file is p4sim-tools' example <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/examples/scenarios/fat-tree-web-search.yaml"><code>fat-tree-web-search.yaml</code></a>. Each step shows what its keys make. The routes, flows, queues and telemetry below are those of one run of it, replayed from its results.</p>
+
+    <div class="tl-player" data-tools-player>
+      <div class="tl-file">
+        <div class="tl-file-head"><span>fat-tree-web-search.yaml</span><span class="tl-file-lines" aria-hidden="true"></span></div>
+<pre class="code tl-yaml"><code><!-- generated: scenario --><span class="yl" data-step="0"><span class="tok-k">version</span>: <span class="tok-n">0</span></span><span class="yl" data-step="0"><span class="tok-k">name</span>: fat-tree-web-search</span><span class="yl" data-step="0"><span class="tok-k">stop</span>: <span class="tok-n">500ms</span></span><span class="yl" data-step="0"> </span><span class="yl" data-step="1"><span class="tok-k">topology</span>: {<span class="tok-k">type</span>: fat-tree, <span class="tok-k">k</span>: <span class="tok-n">4</span>}</span><span class="yl" data-step="1"><span class="tok-k">link_defaults</span>: {<span class="tok-k">rate</span>: <span class="tok-n">1Gbps</span>, <span class="tok-k">delay</span>: <span class="tok-n">5us</span>}</span><span class="yl" data-step="2"><span class="tok-k">routing</span>: ecmp</span><span class="yl" data-step="0"> </span><span class="yl" data-step="3"><span class="tok-c"># A short retransmission timeout, as in data centers (doc/scenario.md#tcp)</span></span><span class="yl" data-step="3"><span class="tok-k">tcp</span>: {<span class="tok-k">congestion</span>: dctcp, <span class="tok-k">segment_size</span>: <span class="tok-n">1448</span>, <span class="tok-k">min_rto</span>: <span class="tok-n">5ms</span>, <span class="tok-k">delayed_ack</span>: false}</span><span class="yl" data-step="3"><span class="tok-k">ecn</span>: {<span class="tok-k">threshold</span>: <span class="tok-n">20</span>}</span><span class="yl" data-step="0"> </span><span class="yl" data-step="3"><span class="tok-k">workloads</span>:</span><span class="yl" data-step="3">  - {<span class="tok-k">name</span>: web, <span class="tok-k">cdf</span>: web-search, <span class="tok-k">load</span>: <span class="tok-n">0.4</span>, <span class="tok-k">flows</span>: <span class="tok-n">50</span>, <span class="tok-k">start</span>: <span class="tok-n">10ms</span>, <span class="tok-k">stop</span>: <span class="tok-n">150ms</span>}</span><span class="yl" data-step="0"> </span><span class="yl" data-step="3"><span class="tok-k">applications</span>:</span><span class="yl" data-step="3">  - {<span class="tok-k">type</span>: packet-sink, <span class="tok-k">host</span>: h16, <span class="tok-k">port</span>: <span class="tok-n">5000</span>, <span class="tok-k">protocol</span>: udp}</span><span class="yl" data-step="3">  - {<span class="tok-k">type</span>: onoff, <span class="tok-k">host</span>: h1, <span class="tok-k">to</span>: h16, <span class="tok-k">port</span>: <span class="tok-n">5000</span>, <span class="tok-k">protocol</span>: udp, <span class="tok-k">rate</span>: <span class="tok-n">10Mbps</span>, <span class="tok-k">size</span>: <span class="tok-n">500</span>,</span><span class="yl" data-step="3">     <span class="tok-k">start</span>: <span class="tok-n">10ms</span>, <span class="tok-k">stop</span>: <span class="tok-n">250ms</span>}</span><span class="yl" data-step="0"> </span><span class="yl" data-step="4"><span class="tok-k">int</span>:</span><span class="yl" data-step="4">  <span class="tok-k">collector</span>: h15</span><span class="yl" data-step="4">  <span class="tok-k">flows</span>: [{<span class="tok-k">from</span>: h1, <span class="tok-k">to</span>: h16, <span class="tok-k">port</span>: <span class="tok-n">5000</span>}]</span><span class="yl" data-step="0"> </span><span class="yl" data-step="4"><span class="tok-k">output</span>:</span><span class="yl" data-step="4">  <span class="tok-k">queue_depth</span>: {<span class="tok-k">every</span>: <span class="tok-n">1ms</span>}</span><span class="yl" data-step="4">  <span class="tok-k">counters</span>: {<span class="tok-k">every</span>: <span class="tok-n">100ms</span>, <span class="tok-k">switches</span>: [core1, core2, core3, core4],</span><span class="yl" data-step="4">             <span class="tok-k">names</span>: [{<span class="tok-k">name</span>: port_tx, <span class="tok-k">index</span>: {<span class="tok-k">max</span>: <span class="tok-n">3</span>}}]}</span><span class="yl" data-step="0"> </span><span class="yl" data-step="5"><span class="tok-c"># What the example shows, checked after the run (doc/scenario.md#expect)</span></span><span class="yl" data-step="5"><span class="tok-k">expect</span>:</span><span class="yl" data-step="5">  <span class="tok-c"># Every flow ends, and none is faster than alone</span></span><span class="yl" data-step="5">  - {<span class="tok-k">in</span>: fct, <span class="tok-k">rows</span>: <span class="tok-n">50</span>, <span class="tok-k">end_ns</span>: {<span class="tok-k">min</span>: <span class="tok-n">0</span>}, <span class="tok-k">slowdown</span>: {<span class="tok-k">min</span>: <span class="tok-n">1</span>}}</span><span class="yl" data-step="5">  <span class="tok-c"># The probe loses nothing, and crosses 5 switches: from the edge switch of h1</span></span><span class="yl" data-step="5">  <span class="tok-c"># up to a core switch and down to the edge switch of h16</span></span><span class="yl" data-step="5">  - {<span class="tok-k">in</span>: flows, <span class="tok-k">where</span>: {<span class="tok-k">protocol</span>: udp}, <span class="tok-k">rows</span>: <span class="tok-n">1</span>, <span class="tok-k">lost_packets</span>: <span class="tok-n">0</span>}</span><span class="yl" data-step="5">  - {<span class="tok-k">in</span>: int, <span class="tok-k">where</span>: {<span class="tok-k">hop</span>: <span class="tok-n">0</span>}, <span class="tok-k">switch</span>: edge1}</span><span class="yl" data-step="5">  - {<span class="tok-k">in</span>: int, <span class="tok-k">where</span>: {<span class="tok-k">hop</span>: <span class="tok-n">4</span>}, <span class="tok-k">switch</span>: edge8}</span><span class="yl" data-step="5">  <span class="tok-c"># ECMP spreads the flows between the pods over all 4 core switches</span></span><span class="yl" data-step="5">  - {<span class="tok-k">in</span>: counters, <span class="tok-k">where</span>: {<span class="tok-k">switch</span>: core1, <span class="tok-k">time_ns</span>: <span class="tok-n">400000000</span>}, <span class="tok-k">packets</span>: {<span class="tok-k">sum</span>: {<span class="tok-k">min</span>: <span class="tok-n">1000</span>}}}</span><span class="yl" data-step="5">  - {<span class="tok-k">in</span>: counters, <span class="tok-k">where</span>: {<span class="tok-k">switch</span>: core2, <span class="tok-k">time_ns</span>: <span class="tok-n">400000000</span>}, <span class="tok-k">packets</span>: {<span class="tok-k">sum</span>: {<span class="tok-k">min</span>: <span class="tok-n">1000</span>}}}</span><span class="yl" data-step="5">  - {<span class="tok-k">in</span>: counters, <span class="tok-k">where</span>: {<span class="tok-k">switch</span>: core3, <span class="tok-k">time_ns</span>: <span class="tok-n">400000000</span>}, <span class="tok-k">packets</span>: {<span class="tok-k">sum</span>: {<span class="tok-k">min</span>: <span class="tok-n">1000</span>}}}</span><span class="yl" data-step="5">  - {<span class="tok-k">in</span>: counters, <span class="tok-k">where</span>: {<span class="tok-k">switch</span>: core4, <span class="tok-k">time_ns</span>: <span class="tok-n">400000000</span>}, <span class="tok-k">packets</span>: {<span class="tok-k">sum</span>: {<span class="tok-k">min</span>: <span class="tok-n">1000</span>}}}</span><!-- /generated: scenario --></code></pre>
+      </div>
+
+      <div class="tl-stage">
+        <div class="tl-scroll">
+        <svg class="tl-net" viewBox="0 0 775 385" role="img" aria-labelledby="tl-net-title">
+          <title id="tl-net-title">A fat tree with k = 4: four core switches, eight aggregation and eight edge switches in four pods, and sixteen hosts</title>
+<!-- generated: network -->
+<g class="ft-links">
+<line class="ft-link" data-l="0" x1="58" y1="352" x2="80" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="1" x1="102" y1="352" x2="80" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="2" x1="148" y1="352" x2="170" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="3" x1="192" y1="352" x2="170" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="4" x1="233" y1="352" x2="255" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="5" x1="277" y1="352" x2="255" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="6" x1="323" y1="352" x2="345" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="7" x1="367" y1="352" x2="345" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="8" x1="408" y1="352" x2="430" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="9" x1="452" y1="352" x2="430" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="10" x1="498" y1="352" x2="520" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="11" x1="542" y1="352" x2="520" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="12" x1="583" y1="352" x2="605" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="13" x1="627" y1="352" x2="605" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="14" x1="673" y1="352" x2="695" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="15" x1="717" y1="352" x2="695" y2="262" pathLength="1"/>
+<line class="ft-link" data-l="16" x1="80" y1="262" x2="80" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="17" x1="170" y1="262" x2="80" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="18" x1="80" y1="160" x2="207.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="19" x1="80" y1="160" x2="327.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="20" x1="80" y1="262" x2="170" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="21" x1="170" y1="262" x2="170" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="22" x1="170" y1="160" x2="447.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="23" x1="170" y1="160" x2="567.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="24" x1="255" y1="262" x2="255" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="25" x1="345" y1="262" x2="255" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="26" x1="255" y1="160" x2="207.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="27" x1="255" y1="160" x2="327.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="28" x1="255" y1="262" x2="345" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="29" x1="345" y1="262" x2="345" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="30" x1="345" y1="160" x2="447.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="31" x1="345" y1="160" x2="567.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="32" x1="430" y1="262" x2="430" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="33" x1="520" y1="262" x2="430" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="34" x1="430" y1="160" x2="207.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="35" x1="430" y1="160" x2="327.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="36" x1="430" y1="262" x2="520" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="37" x1="520" y1="262" x2="520" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="38" x1="520" y1="160" x2="447.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="39" x1="520" y1="160" x2="567.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="40" x1="605" y1="262" x2="605" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="41" x1="695" y1="262" x2="605" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="42" x1="605" y1="160" x2="207.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="43" x1="605" y1="160" x2="327.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="44" x1="605" y1="262" x2="695" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="45" x1="695" y1="262" x2="695" y2="160" pathLength="1"/>
+<line class="ft-link" data-l="46" x1="695" y1="160" x2="447.5" y2="46" pathLength="1"/>
+<line class="ft-link" data-l="47" x1="695" y1="160" x2="567.5" y2="46" pathLength="1"/>
+</g>
+<g class="ft-nodes">
+<g class="ft-node ft-core" data-n="0" transform="translate(207.5 46)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">core1</text></g>
+<g class="ft-node ft-core" data-n="1" transform="translate(327.5 46)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">core2</text></g>
+<g class="ft-node ft-core" data-n="2" transform="translate(447.5 46)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">core3</text></g>
+<g class="ft-node ft-core" data-n="3" transform="translate(567.5 46)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">core4</text></g>
+<g class="ft-node ft-agg" data-n="4" transform="translate(80 160)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">agg1</text></g>
+<g class="ft-node ft-agg" data-n="5" transform="translate(170 160)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">agg2</text></g>
+<g class="ft-node ft-agg" data-n="6" transform="translate(255 160)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">agg3</text></g>
+<g class="ft-node ft-agg" data-n="7" transform="translate(345 160)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">agg4</text></g>
+<g class="ft-node ft-agg" data-n="8" transform="translate(430 160)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">agg5</text></g>
+<g class="ft-node ft-agg" data-n="9" transform="translate(520 160)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">agg6</text></g>
+<g class="ft-node ft-agg" data-n="10" transform="translate(605 160)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">agg7</text></g>
+<g class="ft-node ft-agg" data-n="11" transform="translate(695 160)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">agg8</text></g>
+<g class="ft-node ft-edge" data-n="12" transform="translate(80 262)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">edge1</text></g>
+<g class="ft-node ft-edge" data-n="13" transform="translate(170 262)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">edge2</text></g>
+<g class="ft-node ft-edge" data-n="14" transform="translate(255 262)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">edge3</text></g>
+<g class="ft-node ft-edge" data-n="15" transform="translate(345 262)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">edge4</text></g>
+<g class="ft-node ft-edge" data-n="16" transform="translate(430 262)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">edge5</text></g>
+<g class="ft-node ft-edge" data-n="17" transform="translate(520 262)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">edge6</text></g>
+<g class="ft-node ft-edge" data-n="18" transform="translate(605 262)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">edge7</text></g>
+<g class="ft-node ft-edge" data-n="19" transform="translate(695 262)"><rect x="-27" y="-11" width="54" height="22" rx="5"/><text y="4">edge8</text></g>
+<g class="ft-node ft-host" data-n="20" transform="translate(58 352)"><circle r="7"/><text y="21">h1</text></g>
+<g class="ft-node ft-host" data-n="21" transform="translate(102 352)"><circle r="7"/><text y="21">h2</text></g>
+<g class="ft-node ft-host" data-n="22" transform="translate(148 352)"><circle r="7"/><text y="21">h3</text></g>
+<g class="ft-node ft-host" data-n="23" transform="translate(192 352)"><circle r="7"/><text y="21">h4</text></g>
+<g class="ft-node ft-host" data-n="24" transform="translate(233 352)"><circle r="7"/><text y="21">h5</text></g>
+<g class="ft-node ft-host" data-n="25" transform="translate(277 352)"><circle r="7"/><text y="21">h6</text></g>
+<g class="ft-node ft-host" data-n="26" transform="translate(323 352)"><circle r="7"/><text y="21">h7</text></g>
+<g class="ft-node ft-host" data-n="27" transform="translate(367 352)"><circle r="7"/><text y="21">h8</text></g>
+<g class="ft-node ft-host" data-n="28" transform="translate(408 352)"><circle r="7"/><text y="21">h9</text></g>
+<g class="ft-node ft-host" data-n="29" transform="translate(452 352)"><circle r="7"/><text y="21">h10</text></g>
+<g class="ft-node ft-host" data-n="30" transform="translate(498 352)"><circle r="7"/><text y="21">h11</text></g>
+<g class="ft-node ft-host" data-n="31" transform="translate(542 352)"><circle r="7"/><text y="21">h12</text></g>
+<g class="ft-node ft-host" data-n="32" transform="translate(583 352)"><circle r="7"/><text y="21">h13</text></g>
+<g class="ft-node ft-host" data-n="33" transform="translate(627 352)"><circle r="7"/><text y="21">h14</text></g>
+<g class="ft-node ft-host" data-n="34" transform="translate(673 352)"><circle r="7"/><text y="21">h15</text></g>
+<g class="ft-node ft-host" data-n="35" transform="translate(717 352)"><circle r="7"/><text y="21">h16</text></g>
+</g>
+<!-- /generated: network -->
+        </svg>
+        </div>
+        <div class="tl-readout" aria-live="polite"></div>
+
+        <div class="tl-panels">
+          <div class="tl-panel" data-panel="1">
+            <p class="tl-big"><b data-count="switches">20</b> switches <b data-count="hosts">16</b> hosts <b data-count="links">48</b> links</p>
+            <p><code>topology</code> makes the switches, hosts and links of a common shape, here a fat tree with k = 4: four pods of two edge and two aggregation switches, and four core switches. The hosts of edge switch <i>e</i> of pod <i>p</i> get the addresses of <code>10.<i>p</i>.<i>e</i>.0/24</code>. Every link has 1 Gbps and 5 µs.</p>
+          </div>
+          <div class="tl-panel" data-panel="2">
+            <p><code>routing: ecmp</code>: each switch runs the IPv4 router of p4sim-tools, and the runner fills its tables along the shortest paths. Between two pods there are four, one through each core switch; ECMP hashes each flow onto one of them. <span data-fill="table"></span></p>
+            <pre class="tl-table"><code data-fill="tablelines"></code></pre>
+          </div>
+          <div class="tl-panel" data-panel="3">
+            <div class="tl-stats">
+              <span><b data-fill="time">0</b> ms</span>
+              <span><b data-fill="active">0</b> flows sending</span>
+              <span><b data-fill="done">0</b> of <b data-fill="total">50</b> finished</span>
+            </div>
+            <p><code>workloads</code>: TCP flows between random hosts, with the sizes of the web search workload, for 40 % of the rate of each link. The hosts run DCTCP; the switches mark packets with CE when 20 or more wait in a queue. Dots are flows on the paths their hash picks; a link turns amber, then red, as packets wait at its ports.</p>
+            <p class="tl-legend" aria-label="Packets waiting at a port"><span class="q q1"></span>2–9 <span class="q q2"></span>10–29 <span class="q q3"></span>30–59 <span class="q q4"></span>60 or more packets waiting</p>
+          </div>
+          <div class="tl-panel" data-panel="4">
+            <p><code>int</code>: a probe of 10 Mbps of UDP from h1 to h16. Each switch on its path adds its ports, hop latency and queue to the packet; the last one removes them and reports them, with its own ports, to the collector on h15, which writes <code>int.csv</code>. Here the report of the packet that waited longest:</p>
+            <ol class="tl-int" data-fill="int"></ol>
+          </div>
+          <div class="tl-panel" data-panel="5">
+            <p><code>expect</code>: after the run, the runner checks the results and says which checks hold; it exits with 3 when one does not, so a scenario is also a test.</p>
+            <ul class="tl-checks">
+              <li>every flow ends, and none faster than alone</li>
+              <li>the probe loses nothing</li>
+              <li>the probe starts at edge1</li>
+              <li>and ends at edge8, five switches on</li>
+              <li>core1 carries flows between pods</li>
+              <li>core2 too</li>
+              <li>core3 too</li>
+              <li>core4 too</li>
+            </ul>
+            <p data-fill="summary"></p>
+            <p class="tl-files"><code>network.json</code> <code>tables/</code> <code>apps.csv</code> <code>flows.csv</code> <code>fct.csv</code> <code>queue_depth.csv</code> <code>counters.csv</code> <code>int.csv</code> <code>run.json</code> <code>scenario.yaml</code></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tl-controls">
+        <ol class="tl-steps" aria-label="Steps">
+          <li><button type="button" data-step="1"><span class="n">1</span>Network</button></li>
+          <li><button type="button" data-step="2"><span class="n">2</span>Routes</button></li>
+          <li><button type="button" data-step="3"><span class="n">3</span>Traffic</button></li>
+          <li><button type="button" data-step="4"><span class="n">4</span>Telemetry</button></li>
+          <li><button type="button" data-step="5"><span class="n">5</span>Checks</button></li>
+        </ol>
+        <button type="button" class="tl-play" aria-label="Pause" title="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M4.5 3v10M11.5 3v10"/><path class="i-play" d="M5 3l8 5-8 5z"/></svg></button>
+      </div>
+    </div>
+    <p class="tl-foot" data-fill="foot">Replayed from one run of the example; the dots show which flows send and where, not their rate.</p>
+  </div>
+</section>
+
+<section class="section section-alt" id="keys">
+  <div class="wrap">
+    <p class="eyebrow">What a scenario holds</p>
+    <h2>An experiment, key by key</h2>
+    <p class="section-lead">A mistake is reported with its place in the file, before anything runs. Each run writes the scenario as it ran and the versions of P4sim and ns-3 next to its results.</p>
+    <div class="cards cards-3">
+      <article class="card card-tight">
+        <h3>Switches and programs</h3>
+        <p>P4 switches with v1model, PSA or PNA programs and their flow tables, hosts, links and ns-3 applications. <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/scenario.md#the-keys">Keys</a></p>
+      </article>
+      <article class="card card-tight">
+        <h3>Topologies and routes</h3>
+        <p>Line, star, leaf-spine and fat tree, with the routes of a reference P4 router filled in, over ECMP or single paths. <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/scenario.md#topology">topology</a>, <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/scenario.md#routing">routing</a></p>
+      </article>
+      <article class="card card-tight">
+        <h3>Traffic of your own</h3>
+        <p>Streams with Ethernet, VLAN, IPv4, UDP, VXLAN and custom headers, at a constant rate or as Poisson traffic; loss, reordering and delay of each. <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/scenario.md#streams">streams</a></p>
+      </article>
+      <article class="card card-tight">
+        <h3>Data-center workloads</h3>
+        <p>TCP flows of the web search and data mining workloads, at random, as a permutation or as incast; completion time and slowdown of each flow; DCTCP and ECN. <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/scenario.md#workloads">workloads</a></p>
+      </article>
+      <article class="card card-tight">
+        <h3>Telemetry</h3>
+        <p>Each packet in the queues, samples of the queues of each port and of counters and registers, and INT-MD with a collector. <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/scenario.md#output">output</a>, <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/scenario.md#int">int</a></p>
+      </article>
+      <article class="card card-tight">
+        <h3>Checks</h3>
+        <p>Checks of the results, row by row or by their mean, median or percentiles; a scenario whose check fails exits with 3. <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/scenario.md#expect">expect</a></p>
+      </article>
+      <article class="card card-tight">
+        <h3>Sweeps</h3>
+        <p>One more file runs a scenario with each combination of values, several at a time, and writes a table with a summary of each run. <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/sweep.md">doc/sweep.md</a></p>
+      </article>
+      <article class="card card-tight">
+        <h3>Threads</h3>
+        <p>With one key, a scenario runs on Unison's multithreaded simulator, with the results of a run without threads but for the order of events at the same time. <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/scenario.md#parallel">parallel</a></p>
+      </article>
+      <article class="card card-tight">
+        <h3>Results to keep</h3>
+        <p>CSV files that pandas, R or a spreadsheet read as they are, with the tables the runner wrote and the network it made. <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/doc/scenario.md#results">Results</a></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="run">
+  <div class="wrap">
+    <p class="eyebrow">Try it</p>
+    <h2>Run the example</h2>
+    <div class="split">
+      <div>
+        <h3 class="h2-like">In a Docker image of P4sim</h3>
+        <p class="muted-p">P4sim's Dockerfile builds ns-3 with P4sim, BMv2 and p4c; <code>test/ci.sh</code> adds p4sim-tools, builds it and runs its tests and examples.</p>
+<pre class="code"><code>git clone https://github.com/RoboNets-Dresden/p4sim.git
+docker build -t p4sim p4sim             <span class="tok-c"># 6 to 30 minutes</span>
+git clone https://github.com/RoboNets-Dresden/p4sim-tools.git
+docker run -it -v "$PWD/p4sim-tools:/src:ro" p4sim bash
+bash /src/test/ci.sh                    <span class="tok-c"># in the container</span></code></pre>
+      </div>
+      <div>
+        <h3 class="h2-like">In your ns-3</h3>
+        <p class="muted-p">p4sim-tools is an ns-3 module, next to P4sim in <code>contrib/</code>.</p>
+<pre class="code"><code>git clone https://github.com/RoboNets-Dresden/p4sim-tools.git contrib/p4sim-tools
+./ns3 configure --enable-examples --enable-tests
+./ns3 build p4sim-scenario
+pip install pyyaml jsonschema
+python3 contrib/p4sim-tools/python/p4sim_scenario.py run \
+    contrib/p4sim-tools/examples/scenarios/fat-tree-web-search.yaml</code></pre>
+      </div>
+    </div>
+    <ul class="plain tl-req">
+      <li><strong>Requirements:</strong> P4sim on ns-3.39 to ns-3.49. Queue samples need the queue traces of the switches, on P4sim's <code>main</code> since <a href="https://github.com/RoboNets-Dresden/p4sim/pull/183">#183</a>; threads need Unison for ns-3 with <code>--enable-mtp</code>.</li>
+      <li><strong>No release yet:</strong> use the <code>main</code> branch; the scenario format is at <code>version: 0</code> and may still change.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <p>p4sim-tools is open source under the <a href="https://github.com/RoboNets-Dresden/p4sim-tools/blob/main/LICENSE">Apache License 2.0</a>. Developed at <a href="https://github.com/RoboNets-Dresden">RoboNets-Dresden</a>, TU Dresden.</p>
+    <p><a href="../">P4sim overview</a> · <a href="/">Mingyu Ma's homepage</a></p>
+  </div>
+</footer>
+
+<script src="../assets/main.js" defer></script>
+<script src="../assets/tools-run.js" defer></script>
+<script src="../assets/tools.js" defer></script>
+</body>
+</html>

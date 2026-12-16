@@ -1,0 +1,176 @@
+/* p4sim-tools page: the scenario file and the replay of one run on a fat tree.
+   The stage is dark in both themes, like the stages of Inside the switch. */
+
+.tl-player {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-areas: "file stage" "controls controls";
+  gap: 16px 20px;
+  align-items: start;
+
+  --t-bg: #0a1018;
+  --t-panel: #121c27;
+  --t-edge: #1e2a36;
+  --t-link: #2b3b4d;
+  --t-ink: #e8f4ff;
+  --t-ink-2: #9fb1c4;
+  --t-core: #bf9aff;
+  --t-agg: #69b7ff;
+  --t-tor: #5fe0cc;
+  --t-host: #c9d4df;
+  --t-flow: #69b7ff;
+  --t-probe: #bf9aff;
+  --t-ok: #5fe0cc;
+  --t-q1: #c99a3c;
+  --t-q2: #f5b544;
+  --t-q3: #f97316;
+  --t-q4: #ef4444;
+}
+
+/* ---------- the file ---------- */
+.tl-file { grid-area: file; min-width: 0; }
+.tl-file-head {
+  display: flex; justify-content: space-between; gap: 8px;
+  font: 600 0.8rem/1 var(--font-mono); color: var(--code-text);
+  background: var(--code-bg); border: 1px solid var(--code-border); border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0; padding: 12px 16px;
+}
+.tl-yaml {
+  margin: 0; border-top-left-radius: 0; border-top-right-radius: 0;
+  max-height: 548px; overflow: auto; font-size: 0.76rem; line-height: 1.55;
+  scroll-behavior: smooth;
+}
+.tl-yaml .yl { display: block; padding: 0 6px; margin: 0 -6px; border-left: 2px solid transparent; transition: opacity 0.3s, background-color 0.3s; }
+.tl-js .tl-yaml .yl { opacity: 0.42; }
+.tl-js .tl-yaml .yl[data-step="0"], .tl-js .tl-yaml .yl.on { opacity: 1; }
+.tl-yaml .yl.on { background: rgba(95, 224, 204, 0.1); border-left-color: var(--t-tor); }
+
+/* ---------- the stage ---------- */
+.tl-stage {
+  grid-area: stage; min-width: 0;
+  background: var(--t-bg); border: 1px solid var(--t-edge); border-radius: var(--radius);
+  padding: 14px 16px 16px; color: var(--t-ink-2);
+}
+.tl-net { display: block; width: 100%; height: auto; overflow: visible; }
+.tl-readout { font: 600 0.74rem/1.4 var(--font-mono); color: var(--t-ink-2); min-height: 1.4em; margin: 4px 0 8px; }
+
+.ft-link { stroke: var(--t-link); stroke-width: 1.5; stroke-linecap: round; transition: stroke 0.25s, stroke-width 0.25s, stroke-dashoffset 0.6s ease-out, opacity 0.3s; }
+.ft-link.q1 { stroke: var(--t-q1); stroke-width: 2.2; }
+.ft-link.q2 { stroke: var(--t-q2); stroke-width: 3; }
+.ft-link.q3 { stroke: var(--t-q3); stroke-width: 3.8; }
+.ft-link.q4 { stroke: var(--t-q4); stroke-width: 4.6; }
+.ft-link.dim { opacity: 0.35; }
+
+.ft-node { transition: opacity 0.4s; }
+.ft-node rect { fill: var(--t-panel); stroke-width: 1.4; transition: fill 0.3s, stroke-width 0.3s; }
+.ft-core rect { stroke: var(--t-core); }
+.ft-agg rect { stroke: var(--t-agg); }
+.ft-edge rect { stroke: var(--t-tor); }
+.ft-node text { fill: var(--t-ink); font: 600 9.5px/1 var(--font-mono); text-anchor: middle; }
+.ft-host circle { fill: var(--t-host); transition: fill 0.25s, r 0.25s; }
+.ft-host text { fill: var(--t-ink-2); font-size: 8.5px; font-weight: 500; }
+.ft-node.p4 rect { fill: #1b2c3e; stroke-width: 2.2; }
+.ft-host.send circle { fill: var(--t-flow); }
+.ft-host.done circle { fill: var(--t-ok); }
+.ft-host.collector circle { fill: var(--t-probe); }
+
+.tl-js .ft-node { opacity: 0; }
+.tl-js .ft-link { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.tl-js .ft-node.on { opacity: 1; }
+.tl-js .ft-link.on { stroke-dashoffset: 0; }
+
+.tl-path { fill: none; stroke: var(--t-flow); stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; opacity: 0.28; }
+.tl-path.probe { stroke: var(--t-probe); opacity: 0.4; }
+.tl-path.report { stroke: var(--t-probe); stroke-width: 1.6; stroke-dasharray: 4 4; opacity: 0.9; }
+.tl-dot { fill: var(--t-flow); }
+.tl-probe-pkt { fill: var(--t-probe); stroke: var(--t-bg); stroke-width: 1.5; }
+.tl-count { fill: var(--t-ink); font: 600 9px/1 var(--font-mono); text-anchor: middle; }
+
+/* ---------- the panels under the network ---------- */
+.tl-panels { min-height: 168px; border-top: 1px solid var(--t-edge); padding-top: 12px; font-size: 0.9rem; line-height: 1.55; }
+.tl-panel { display: none; }
+.tl-panel.on { display: block; animation: tl-in 0.35s ease-out; }
+.tl-panel p { margin: 0 0 10px; }
+.tl-panel code { background: rgba(255, 255, 255, 0.07); border: 0; color: var(--t-ink); font-size: 0.85em; }
+.tl-panel i { color: var(--t-ink); }
+.tl-panel b { color: var(--t-ink); font: 700 1.25rem/1 var(--font-mono); }
+.tl-big { font-size: 0.95rem; }
+.tl-big b { color: var(--t-tor); margin: 0 2px 0 10px; font-size: 1.5rem; }
+.tl-big b:first-child { margin-left: 0; }
+.tl-table { margin: 0; background: #070b11; border: 1px solid var(--t-edge); border-radius: 8px; padding: 8px 10px; overflow-x: auto; }
+.tl-table code { background: none; color: var(--t-ink-2); font-size: 0.72rem; white-space: pre; }
+.tl-stats { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 10px; }
+.tl-stats span { white-space: nowrap; }
+.tl-legend { font-size: 0.8rem; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.tl-legend .q { display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-left: 6px; }
+.tl-legend .q:first-child { margin-left: 0; }
+.q1 { background: var(--t-q1); } .q2 { background: var(--t-q2); } .q3 { background: var(--t-q3); } .q4 { background: var(--t-q4); }
+
+.tl-int { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font: 0.78rem/1.4 var(--font-mono); }
+.tl-int li { display: grid; grid-template-columns: 4.5em 1fr 1fr 1fr; gap: 8px; padding: 4px 8px; border-radius: 6px; background: rgba(191, 154, 255, 0.08); border-left: 2px solid var(--t-probe); }
+.tl-int li.head { background: none; border-color: transparent; color: var(--t-ink-2); font-size: 0.72rem; }
+.tl-int li span:first-child { color: var(--t-ink); font-weight: 650; }
+.tl-js .tl-int li:not(.head):not(.on) { visibility: hidden; }
+
+.tl-checks { list-style: none; padding: 0; margin: 0 0 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 18px; font-size: 0.84rem; }
+.tl-checks li { padding-left: 22px; position: relative; }
+.tl-checks li::before { content: "✓"; position: absolute; left: 0; color: var(--t-ok); font-weight: 800; }
+.tl-js .tl-checks li { opacity: 0.25; }
+.tl-js .tl-checks li::before { content: "·"; color: var(--t-ink-2); }
+.tl-js .tl-checks li.on { opacity: 1; }
+.tl-js .tl-checks li.on::before { content: "✓"; color: var(--t-ok); }
+.tl-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.tl-files code { font-size: 0.74rem; }
+
+/* ---------- controls ---------- */
+.tl-controls { grid-area: controls; display: flex; align-items: center; gap: 12px; }
+.tl-steps { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
+.tl-steps button {
+  position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 38px; padding: 0 14px; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+  font: 600 0.9rem/1 var(--font-sans); cursor: pointer;
+}
+.tl-steps button:hover { color: var(--text); border-color: var(--accent); }
+.tl-steps button .n { font: 700 0.74rem/1 var(--font-mono); color: var(--accent); }
+.tl-steps button[aria-current="step"] { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+.tl-steps button::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 2px;
+  width: calc(var(--p, 0) * 100%); background: var(--accent);
+}
+.tl-play {
+  width: 38px; height: 38px; border-radius: 50%; display: inline-grid; place-items: center;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
+}
+.tl-play:hover { border-color: var(--accent); }
+.tl-play svg { width: 16px; height: 16px; }
+.tl-play path { stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+.tl-play .i-play { fill: currentColor; stroke-linejoin: round; display: none; }
+.tl-play.paused .i-play { display: inline; }
+.tl-play.paused .i-pause { display: none; }
+.tl-steps button:focus-visible, .tl-play:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tl-foot { font-size: 0.84rem; color: var(--muted); margin-top: 14px; }
+.tl-req { margin-top: 28px; }
+
+@keyframes tl-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ---------- narrow screens ---------- */
+@media (max-width: 960px) {
+  .tl-player { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "controls" "file"; }
+  .tl-yaml { max-height: 360px; }
+}
+@media (max-width: 640px) {
+  .tl-stage { padding: 12px; }
+  .tl-scroll { overflow-x: auto; margin: 0 -12px; padding: 0 12px; }
+  .tl-net { min-width: 600px; }
+  .tl-checks { grid-template-columns: 1fr; }
+  .tl-steps button { padding: 0 10px; font-size: 0.84rem; }
+  .tl-int li { grid-template-columns: 4em 1fr 1fr 0.8fr; gap: 6px; font-size: 0.72rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-link, .ft-node, .tl-yaml .yl, .tl-yaml { transition: none; scroll-behavior: auto; }
+  .tl-panel.on { animation: none; }
+}
