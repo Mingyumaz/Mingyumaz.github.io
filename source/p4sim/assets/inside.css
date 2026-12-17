@@ -151,6 +151,24 @@
 .stage .cap-line { fill: none; stroke: var(--s-red); stroke-width: 1.4; stroke-dasharray: 3 3; }
 .stage .lane.wait { stroke: rgba(248, 113, 113, 0.6); fill: rgba(248, 113, 113, 0.07); }
 
+/* trees of PIFOs (chapter 4): a reference names a child, coloured as that child */
+.sub-chapter { margin-top: 72px; max-width: 980px; }
+.sub-chapter > h3 { font-size: clamp(1.3rem, 2.4vw, 1.6rem); font-weight: 700; }
+.stage .tref rect { fill: #0d1622; stroke-width: 1.4; stroke-dasharray: 3 2; transition: stroke 0.25s; }
+.stage .tref.c-a rect { stroke: var(--s-violet); }
+.stage .tref.c-b rect { stroke: var(--f3); }
+.stage .tref.c-a1 rect { stroke: var(--f1); }
+.stage .tref.c-a2 rect { stroke: var(--f2); }
+.stage .tref text { font: 700 8px var(--font-mono); fill: var(--s-text); }
+.stage .tref text.qf { font: 600 7px var(--font-mono); fill: var(--s-muted); }
+.stage .tref.pop rect, .stage .qp.pop rect {
+  stroke: var(--s-amber); stroke-width: 1.6; stroke-dasharray: none;
+  filter: drop-shadow(0 0 5px rgba(245, 181, 68, 0.8));
+}
+.stage #tr-r1.hit { fill: rgba(59, 130, 246, 0.3); }
+.stage #tr-r2.hit { fill: rgba(217, 119, 6, 0.3); }
+.stage #tr-r3.hit { fill: rgba(13, 148, 136, 0.34); }
+
 /* header blocks (chapter 3) */
 .stage .hb { stroke-width: 1.4; }
 .stage .hb-eth { fill: rgba(63, 211, 190, 0.12); stroke: rgba(63, 211, 190, 0.7); }

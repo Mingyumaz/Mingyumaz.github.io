@@ -13,6 +13,17 @@ The P4sim project site is a hand-written static sub-site of this personal site (
 
 ## Change log
 
+### 2026-12-17 · Inside the switch: trees of PIFOs
+
+Chapter 4 gets a second walkthrough, "Trees of PIFOs" (`#ch4-tree`, prefix `tr-`), in place of its static step 6. Sources: `doc/switch.md` (PIFO trees), `utils/p4-pifo-tree.h` and `examples/p4src/hpfq/hpfq.p4` on `main` at `e0343ed`.
+
+- **Shape:** `Tree=root(a(a1,a2),b)`, the tree of `p4-pifo-hpfq`. Flows A1 and A2 (class `a`, leaves `a1` = 0 and `a2` = 1) and B1 (leaf `b` = 2) use the colours of flows 1 to 3.
+- **Rules,** as `PifoTree`: a packet enters its leaf with the rank of the leaf's level, and each node above gets a reference to its child with the rank of its own level, all at once; of equal ranks the earlier element goes first. The port pops the root's smallest reference, then the smallest element of the node that it names, down to a leaf, whose head leaves.
+- **Ranks,** as `hpfq.p4` for packets of one size and equal weights: rank0 = max(V0, finish of the class), rank1 = max(V of the class, finish of the flow), rank2 = rank1; each finish becomes rank + 1. The egress moves V0 and V of the class up to `deq_rank0` and `deq_rank1`.
+- **Steps:** 1 the shape; 2 one packet of A1 and its two references; 3 a burst of A1, then A2 and B1 (A2's reference passes A1's in `a`, B1's go in between class `a`'s at the root); 4 one dequeue from the root down; 5 three more, where the root's reference that came with A1's second packet lets A2's packet out (`deq_rank0` = 1, its own `rank0` = 3); 6 A2 and B1 send more, and Host 3 receives A1 B1 A2 B1 A1 B1 A2 B1 A1 B1 A2 (V0 = 5, V a = 2, V b = 4 at the end). The text of step 6 covers what `p4-pifo-hpfq` measures, full trees, `NodeLimits` and `NodeRates`.
+- **Chapter 4's PIFO walkthrough** now has 5 steps; step 4 names `p4-pifo-minrate`, `p4-pifo-las`, `p4-pifo-edf` and the live model, which step 6 named before. The hero says six walkthroughs.
+- **Checked** in the built-in browser at 1024 px and 375 px (the stage scrolls, the page does not), in both themes, every step jumped to directly (the end states that reduced motion shows), and no console errors.
+
 ### 2026-12-16 · Tools page
 
 A page for [p4sim-tools](https://github.com/RoboNets-Dresden/p4sim-tools), the companion repository that runs P4sim experiments from one YAML file.
@@ -399,12 +410,12 @@ Each chapter is a `section.chapter` with a player:
 </div>
 ```
 
-Without JavaScript the step list is shown under the figure. With JavaScript the list is hidden, and the active step's title and text are copied into `.stage-caption`. SVG ids carry a prefix per chapter: `s1-` for the switch (chapter 1), `s2-` for the pipeline (2), `q-` for queues (3), `p-` for the PIFO (4) and `s3-` for custom headers (5).
+Without JavaScript the step list is shown under the figure. With JavaScript the list is hidden, and the active step's title and text are copied into `.stage-caption`. SVG ids carry a prefix per chapter: `s1-` for the switch (chapter 1), `s2-` for the pipeline (2), `q-` for queues (3), `p-` for the PIFO (4), `tr-` for the tree of PIFOs (4) and `s3-` for custom headers (5).
 
 ### The player engine (`inside.js`)
 
 - `defs` maps each `data-player` value to a chapter definition `{ reset(c), steps: [{ run(c), after(c) }] }`.
-- `run(c)` animates a step. `after(c)` sets the step's end state at once. Jumping to step *i* resets the stage, replays `after()` of steps 0 to *i*−1, then runs step *i*. The queue and PIFO chapters are deterministic, so their `after` is their `run` executed instantly; like the queue chapter, the PIFO chapter keeps its state (the PIFO, the finish times, V, the counts) in the player's `state`, which its `reset` fills again.
+- `run(c)` animates a step. `after(c)` sets the step's end state at once. Jumping to step *i* resets the stage, replays `after()` of steps 0 to *i*−1, then runs step *i*. The queue, PIFO and PIFO-tree walkthroughs are deterministic, so their `after` is their `run` executed instantly; like the queue chapter, the PIFO walkthroughs keep their state (the PIFOs, the finish times, the virtual times, the counts) in the player's `state`, which their `reset` fills again.
 - The context `c` provides these helpers:
   - `wait`, `tween`: timing; both can be aborted;
   - `add`, `rm`, `show`, `hide`: state classes;
@@ -450,7 +461,7 @@ Expected results of the presets, useful as a regression check after edits. Measu
 ### Colours
 
 - Stage tokens (`--s-*`) are defined on `.stage, .sb-panel` in `inside.css`.
-- The three flows of chapter 3 use `--f1` `#3b82f6`, `--f2` `#d97706` and `--f3` `#0d9488`. This set passed a colour-blindness separation and contrast check on the dark stage (`#0a1018`) and on both page surfaces (`#ffffff`, `#121a23`). Keep this order. Chapter 4 uses the same colours for its three flows. Flow packets also carry their number (in chapter 4 their rank, with the flow as a small `f1` tag above), so their identity never depends on colour alone.
+- The three flows of chapter 3 use `--f1` `#3b82f6`, `--f2` `#d97706` and `--f3` `#0d9488`. This set passed a colour-blindness separation and contrast check on the dark stage (`#0a1018`) and on both page surfaces (`#ffffff`, `#121a23`). Keep this order. Chapter 4 uses the same colours for its three flows, and its tree of PIFOs for A1, A2 and B1; there a reference has a dashed outline in the colour of the child it names (violet for class `a`). Flow packets also carry their number (in chapter 4 their rank, with the flow as a small `f1` tag above), so their identity never depends on colour alone.
 - Red (`--s-red`, `#ef4444`) means drops and waiting, and nothing else.
 
 ## How the Tools page works

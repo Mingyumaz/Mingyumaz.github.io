@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inside the switch · P4sim</title>
-  <meta name="description" content="Animated walkthroughs of a P4sim switch: how a BMv2 P4 switch sits in ns-3, how a packet moves through the pipeline, how the priority queues and the scheduler decide which packet leaves next, and how custom headers travel.">
+  <meta name="description" content="Animated walkthroughs of a P4sim switch: how a BMv2 P4 switch sits in ns-3, how a packet moves through the pipeline, how the priority queues, a PIFO or a tree of PIFOs decide which packet leaves next, and how custom headers travel.">
   <meta name="author" content="Mingyu Ma">
   <link rel="canonical" href="https://mingyumaz.github.io/p4sim/inside/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Inside the switch · P4sim">
-  <meta property="og:description" content="How a P4sim switch works, in four animated walkthroughs and a live queue model.">
+  <meta property="og:description" content="How a P4sim switch works, in six animated walkthroughs and a live queue model.">
   <meta property="og:url" content="https://mingyumaz.github.io/p4sim/inside/">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -58,7 +58,7 @@
   <div class="wrap">
     <p class="eyebrow">Inside the switch</p>
     <h1>How a P4sim switch works</h1>
-    <p class="lead">Five animated walkthroughs, drawn from the P4sim design figures and checked against its code: where the switch sits in <span class="nw">ns-3</span>, how a packet travels through the pipeline, how the queues decide which packet leaves next, how a P4 program can decide that itself with a PIFO, and how custom headers cross the network. Each one plays by itself; click a step to jump to it.</p>
+    <p class="lead">Six animated walkthroughs, drawn from the P4sim design figures and checked against its code: where the switch sits in <span class="nw">ns-3</span>, how a packet travels through the pipeline, how the queues decide which packet leaves next, how a P4 program can decide that itself with a PIFO or a tree of PIFOs, and how custom headers cross the network. Each one plays by itself; click a step to jump to it.</p>
     <ol class="chapter-links">
       <li><a href="#ch1"><span>01</span>The switch in <span class="nw">ns-3</span></a></li>
       <li><a href="#ch2"><span>02</span>Through the pipeline</a></li>
@@ -638,7 +638,7 @@
         <div class="stage wide">
           <svg viewBox="0 0 960 430" role="img" aria-labelledby="p-title p-desc">
             <title id="p-title">A PIFO in place of the priority queues</title>
-            <desc id="p-desc">Host 0 sends three UDP flows. The ingress computes a rank for each packet, the ranks of start-time fair queueing, from a finish time per flow and a virtual time. Port 1 keeps one PIFO: a new packet goes in where its rank fits, and the port sends the packet with the smallest rank first. A full PIFO drops the packet with the largest rank. A small tree of PIFOs shows hierarchical scheduling.</desc>
+            <desc id="p-desc">Host 0 sends three UDP flows. The ingress computes a rank for each packet, the ranks of start-time fair queueing, from a finish time per flow and a virtual time. Port 1 keeps one PIFO: a new packet goes in where its rank fits, and the port sends the packet with the smallest rank first. A full PIFO drops the packet with the largest rank.</desc>
 
             <!-- legend -->
             <text class="t-tag" x="12" y="30">QUEUESCHEDULER = ns3::P4PifoScheduler</text>
@@ -713,21 +713,6 @@
             <text id="p-m1" class="t-sub" x="130" y="389">meta.rank = –</text>
             <text class="t-sub" x="130" y="407">equal ranks leave in the order they came</text>
 
-            <!-- a tree of PIFOs (step 6) -->
-            <g id="p-tree" class="fx">
-              <rect class="box alt" x="620" y="340" width="328" height="84" rx="10"/>
-              <text class="t-tag" x="632" y="357">PIFO TREE</text>
-              <text class="t-sub t-tiny" x="938" y="357" text-anchor="end">Tree=root(a(a1,a2),b)</text>
-              <path class="wire" d="M780 375 L724 386 M796 375 L852 386 M712 404 L688 410 M736 404 L760 410"/>
-              <rect class="chip" x="760" y="362" width="56" height="16" rx="8"/><text class="t-chip" x="788" y="374" text-anchor="middle">root</text>
-              <rect class="chip" x="702" y="386" width="44" height="16" rx="8"/><text class="t-chip" x="724" y="398" text-anchor="middle">a</text>
-              <rect class="chip" x="830" y="386" width="44" height="16" rx="8"/><text class="t-chip" x="852" y="398" text-anchor="middle">b</text>
-              <rect class="chip" x="664" y="406" width="40" height="14" rx="7"/><text class="t-chip" x="684" y="417" text-anchor="middle">a1</text>
-              <rect class="chip" x="744" y="406" width="40" height="14" rx="7"/><text class="t-chip" x="764" y="417" text-anchor="middle">a2</text>
-              <text class="t-sub t-tiny t-violet" x="632" y="380">token bucket</text>
-              <text class="t-sub t-tiny t-violet" x="632" y="393">a: 30 Mbps</text>
-            </g>
-
             <!-- packets are added here by the script -->
             <g id="p-pkts"></g>
           </svg>
@@ -752,17 +737,162 @@
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">04</span>Fair queueing from ranks</button>
-          <p>Flow 1 sent a burst, yet the port serves the three flows in turn: each flow's ranks grow by one per packet, so a flow that sends more gets later ranks, not more of the port. <code>p4-pifo-stfq</code> shares a 100&#8239;Mbps port 25:25:50&#8239;% with weights 1:1:2, where one FIFO gives about a third each. With one rank for all packets a PIFO is a FIFO, and with rank 7&#8202;−&#8202;priority it is strict priority.</p>
+          <p>Flow 1 sent a burst, yet the port serves the three flows in turn: each flow's ranks grow by one per packet, so a flow that sends more gets later ranks, not more of the port. <code>p4-pifo-stfq</code> shares a 100&#8239;Mbps port 25:25:50&#8239;% with weights 1:1:2, where one FIFO gives about a third each. With one rank for all packets a PIFO is a FIFO, and with rank 7&#8202;−&#8202;priority it is strict priority. Other ranks give other policies: <code>p4-pifo-minrate</code> guarantees minimum rates, and <code>p4-pifo-las</code> and <code>p4-pifo-edf</code> let short flows or early deadlines go first. The live model of <a href="#ch3">chapter 3</a> compares one PIFO with the priority queues.</p>
         </li>
         <li class="step-item">
           <button type="button" class="step-title"><span class="n">05</span>A full PIFO drops the largest rank</button>
           <p>A PIFO holds <code>QueueBufferSize</code> packets for the whole port (6 in this picture). When it is full, the default <code>DropPolicy</code> <code>LargestRank</code> drops the packet with the largest rank, here flow 1's latest, so the flow that sent too much loses packets, not the newcomer. <code>DropPolicy</code> <code>Arriving</code> drops the arriving packet instead, a tail drop. <code>p4-pifo-stfq</code> also keeps each flow at most a fixed amount ahead of V (<code>MAX_AHEAD</code>): its ingress drops a packet that would start later, without moving the flow's finish time, so that a flow that sends too much cannot push its ranks out of reach.</p>
         </li>
-        <li class="step-item">
-          <button type="button" class="step-title"><span class="n">06</span>Trees of PIFOs</button>
-          <p><code>ns3::P4PifoTreeScheduler</code> gives each port a tree of PIFOs for hierarchical policies: the root orders classes, each class orders its flows, and the program writes the packet's leaf and a rank per level. A token bucket per node (<code>NodeRates</code>, or <code>set_node_rate</code> in the flow table since 2.4) shapes a class, for example class <code>a</code> to 30&#8239;Mbps. The examples <code>p4-pifo-hpfq</code> and <code>p4-pifo-shaping</code> use trees; <code>p4-pifo-minrate</code> guarantees minimum rates with one PIFO. The live model of <a href="#ch3">chapter 3</a> compares one PIFO with the priority queues.</p>
-        </li>
       </ol>
+    </div>
+
+    <!-- a tree of PIFOs: prefix tr- -->
+    <div class="sub-chapter" id="ch4-tree">
+      <p class="eyebrow">Hierarchical scheduling</p>
+      <h3>Trees of PIFOs</h3>
+      <p class="section-lead">One PIFO orders all packets of a port by one rank. To share a port between classes, and each class between its flows, <code>ns3::P4PifoTreeScheduler</code> gives each port a tree of PIFOs (<a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/switch.md#pifo-trees-hierarchical-scheduling">PIFO trees</a>).</p>
+
+      <div class="player" data-player="tree">
+        <div class="player-stage">
+          <div class="stage wide">
+            <svg viewBox="0 0 960 470" role="img" aria-labelledby="tr-title tr-desc">
+              <title id="tr-title">A tree of PIFOs: Tree=root(a(a1,a2),b)</title>
+              <desc id="tr-desc">Three UDP flows: A1 and A2 of class a, B1 of class b. The ingress writes each packet's leaf and a rank per level, the ranks of hierarchical fair queueing. The packet enters its leaf, a1, a2 or b, and each node above it gets a reference to its child: node a to a1 or a2, the root to a or b. When port 1 can send, the root gives out its smallest reference, the node it names gives out its smallest, down to a leaf, whose packet leaves. Host 3 shows the packets in the order they arrive: the classes take turns, and so do the flows of class a.</desc>
+
+              <!-- legend -->
+              <text class="t-tag" x="12" y="28">QUEUESCHEDULER = ns3::P4PifoTreeScheduler</text>
+              <text class="t-sub" x="12" y="46">Tree=root(a(a1,a2),b)</text>
+
+              <!-- Host 3: the packets in the order they arrive -->
+              <rect id="tr-h3" class="box" x="460" y="10" width="488" height="50" rx="10"/>
+              <text class="t-tag" x="472" y="27">HOST 3 · IN THE ORDER THEY ARRIVE</text>
+              <text id="tr-cnt" class="t-row" x="936" y="27" text-anchor="end">A1 0 · A2 0 · B1 0</text>
+
+              <!-- wires: to the leaves (by meta.leaf), from the leaves to the port -->
+              <path class="wire dash" d="M318 296 H646 V240 H660 M330 296 V366 H340 M520 296 V366 H530"/>
+              <path class="wire" d="M500 390 V400 H924 V142 M690 390 V400 M900 240 H924 M924 78 V60"/>
+              <!-- the tree: a node holds references to its children -->
+              <path id="tr-e-a" class="wire" d="M600 142 L505 196"/>
+              <path id="tr-e-b" class="wire" d="M600 142 L780 196"/>
+              <path id="tr-e-a1" class="wire" d="M505 264 L425 322"/>
+              <path id="tr-e-a2" class="wire" d="M505 264 L615 322"/>
+
+              <!-- Hosts 0 to 2 -->
+              <rect id="tr-hosts" class="box" x="12" y="232" width="84" height="108" rx="10"/>
+              <text class="t-label t-small" x="54" y="254" text-anchor="middle">Hosts 0–2</text>
+              <text class="t-sub t-tiny" x="54" y="268" text-anchor="middle">one flow each</text>
+              <g class="qp f1" transform="translate(30 322)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/><text class="qf" y="-9" text-anchor="middle">A1</text></g>
+              <g class="qp f2" transform="translate(54 322)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/><text class="qf" y="-9" text-anchor="middle">A2</text></g>
+              <g class="qp f3" transform="translate(78 322)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/><text class="qf" y="-9" text-anchor="middle">B1</text></g>
+
+              <!-- ingress: the ranks of hierarchical fair queueing (hpfq.p4) -->
+              <rect id="tr-ing" class="box" x="116" y="70" width="202" height="270" rx="10"/>
+              <text class="t-label t-small" x="217" y="90" text-anchor="middle">Ingress</text>
+              <text class="t-sub t-tiny" x="217" y="105" text-anchor="middle">ranks of hpfq.p4, per level</text>
+              <text class="t-tag" x="128" y="128">ROOT · RANK0</text>
+              <rect id="tr-rca" class="row-bg" x="124" y="134" width="186" height="17" rx="3"/>
+              <text id="tr-ca" class="t-row" x="136" y="146">class a finish = 0</text>
+              <rect id="tr-rcb" class="row-bg" x="124" y="154" width="186" height="17" rx="3"/>
+              <text id="tr-cb" class="t-row" x="136" y="166">class b finish = 0</text>
+              <text id="tr-v0" class="t-row" x="136" y="186">V0 = 0</text>
+              <text class="t-tag" x="128" y="208">IN THE CLASS · RANK1</text>
+              <rect id="tr-r1" class="row-bg" x="124" y="214" width="186" height="17" rx="3"/>
+              <g class="qp f1" transform="translate(136 222.5)"><rect x="-6" y="-5" width="12" height="10" rx="2"/></g>
+              <text id="tr-f1" class="t-row" x="148" y="226">A1 finish = 0</text>
+              <rect id="tr-r2" class="row-bg" x="124" y="234" width="186" height="17" rx="3"/>
+              <g class="qp f2" transform="translate(136 242.5)"><rect x="-6" y="-5" width="12" height="10" rx="2"/></g>
+              <text id="tr-f2" class="t-row" x="148" y="246">A2 finish = 0</text>
+              <rect id="tr-r3" class="row-bg" x="124" y="254" width="186" height="17" rx="3"/>
+              <g class="qp f3" transform="translate(136 262.5)"><rect x="-6" y="-5" width="12" height="10" rx="2"/></g>
+              <text id="tr-f3" class="t-row" x="148" y="266">B1 finish = 0</text>
+              <text id="tr-v1" class="t-row" x="136" y="286">V a = 0 · V b = 0</text>
+              <text class="t-sub t-tiny" x="217" y="316" text-anchor="middle">rank = max(V, finish)</text>
+              <text class="t-sub t-tiny" x="217" y="329" text-anchor="middle">finish = rank + 1</text>
+
+              <!-- metadata -->
+              <rect id="tr-meta" class="box phv" x="12" y="352" width="306" height="106" rx="10"/>
+              <text class="t-tag t-teal" x="24" y="370">USER METADATA · LEAFFIELD, RANKFIELDS</text>
+              <text id="tr-m1" class="t-sub" x="24" y="389">meta.leaf = –</text>
+              <text id="tr-m2" class="t-sub" x="24" y="407">rank0 = –  rank1 = –  rank2 = –</text>
+              <text class="t-tag t-teal" x="24" y="428">BEFORE THE EGRESS · DEQUEUERANKFIELDS</text>
+              <text id="tr-m3" class="t-sub" x="24" y="447">deq_rank0 = –  deq_rank1 = –</text>
+
+              <!-- the root and port 1 -->
+              <rect id="tr-root" class="box" x="460" y="78" width="280" height="64" rx="10"/>
+              <text class="t-label t-small" x="472" y="97">root</text>
+              <text class="t-sub t-tiny" x="506" y="97">orders the classes by rank0</text>
+              <rect class="lane" x="472" y="112" width="256" height="20" rx="4"/>
+              <rect id="tr-port" class="box port" x="770" y="78" width="178" height="64" rx="10"/>
+              <text class="t-label t-small" x="859" y="100" text-anchor="middle">Port 1</text>
+              <text class="t-sub t-tiny" x="859" y="117" text-anchor="middle">asks the root for its</text>
+              <text class="t-sub t-tiny" x="859" y="130" text-anchor="middle">next packet when free</text>
+
+              <!-- level 1: class a, leaf b -->
+              <rect id="tr-a" class="box" x="380" y="196" width="250" height="68" rx="10"/>
+              <text class="t-label t-small t-violet" x="392" y="215">a</text>
+              <text class="t-sub t-tiny" x="406" y="215">class a: orders its flows by rank1</text>
+              <rect class="lane" x="392" y="230" width="226" height="20" rx="4"/>
+              <rect id="tr-b" class="box" x="660" y="196" width="240" height="68" rx="10"/>
+              <text class="t-label t-small" x="672" y="215">b</text>
+              <text class="t-sub t-tiny" x="686" y="215">leaf 2: B1's packets by rank1</text>
+              <rect class="lane" x="672" y="230" width="216" height="20" rx="4"/>
+
+              <!-- level 2: leaves a1, a2 -->
+              <rect id="tr-a1" class="box" x="340" y="322" width="170" height="68" rx="10"/>
+              <text class="t-label t-small" x="352" y="341">a1</text>
+              <text class="t-sub t-tiny" x="372" y="341">leaf 0: A1 by rank2</text>
+              <rect class="lane" x="352" y="356" width="146" height="20" rx="4"/>
+              <rect id="tr-a2" class="box" x="530" y="322" width="170" height="68" rx="10"/>
+              <text class="t-label t-small" x="542" y="341">a2</text>
+              <text class="t-sub t-tiny" x="562" y="341">leaf 1: A2 by rank2</text>
+              <rect class="lane" x="542" y="356" width="146" height="20" rx="4"/>
+
+              <text id="tr-note" class="t-sub t-amber fx" x="644" y="426" text-anchor="middle">note</text>
+              <g class="tref c-a" transform="translate(728 448)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
+              <text class="t-sub t-tiny" x="740" y="451">reference to a child</text>
+              <g class="qp f0" transform="translate(866 448)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
+              <text class="t-sub t-tiny" x="878" y="451">packet</text>
+              <text class="t-sub t-tiny" x="716" y="451" text-anchor="end">number = rank · head at the right ·</text>
+
+              <!-- packets and references are added here by the script -->
+              <g id="tr-pkts"></g>
+            </svg>
+          </div>
+          <div class="stage-caption" aria-live="polite"></div>
+          <div class="controls"></div>
+        </div>
+
+        <ol class="steps">
+          <li class="step-item">
+            <button type="button" class="step-title"><span class="n">01</span>A tree of PIFOs</button>
+            <p>With <code>QueueScheduler</code> set to <code>ns3::P4PifoTreeScheduler</code>, each port has a tree of PIFOs, and every node of the tree is a PIFO. <code>Tree</code> gives the shape: here the root shares the port between the classes <code>a</code> and <code>b</code>; class <code>a</code> has a leaf per flow, <code>a1</code> for A1 and <code>a2</code> for A2, and <code>b</code> is a leaf itself, for the flow B1. The leaves are numbered in the order of the text, <code>a1</code> = 0, <code>a2</code> = 1, <code>b</code> = 2. The leaves hold the packets, the other nodes references to their children.</p>
+            <pre class="code"><code>p4.SetDeviceAttribute("QueueScheduler",
+    StringValue("ns3::P4PifoTreeScheduler[Tree=root(a(a1,a2),b)|"
+                "DequeueRankFields=deq_rank0,deq_rank1]"));</code></pre>
+          </li>
+          <li class="step-item">
+            <button type="button" class="step-title"><span class="n">02</span>A leaf and a rank per level</button>
+            <p>The P4 program writes the packet's leaf into <code>LeafField</code> (default <code>leaf</code>) and a rank for each level on the path to it into <code>RankFields</code> (<code>rank0</code> for the root, then down). Here the ingress computes the ranks of hierarchical fair queueing, as <code>hpfq.p4</code> of <code>p4-pifo-hpfq</code> does, for packets of one size and equal weights: <code>rank0</code> is the start time of the packet's class at the root, <code>rank1</code> the start time of its flow in the class, <code>rank2</code> the same in the flow's leaf. The packet enters leaf <code>a1</code> with <code>rank2</code>; node <code>a</code> gets a reference to <code>a1</code> with <code>rank1</code>, and the root a reference to <code>a</code> with <code>rank0</code>.</p>
+          </li>
+          <li class="step-item">
+            <button type="button" class="step-title"><span class="n">03</span>Every node orders its own</button>
+            <p>Each node puts a new element where its rank fits, and of equal ranks the earlier one goes first. A1's burst gets later ranks at both levels. A2's first packet starts at 0 in class <code>a</code>, so its reference passes A1's in node <code>a</code>; at the root, class <code>a</code> has already given out ranks 0 to 2, so this reference gets rank 3. B1's references, ranks 0 and 1, go in between those of class <code>a</code> at the root.</p>
+          </li>
+          <li class="step-item">
+            <button type="button" class="step-title"><span class="n">04</span>Dequeue from the root down</button>
+            <p>When port 1 can send, the root gives out its smallest reference, <code>a</code> with rank 0. Node <code>a</code> then gives out its smallest, <code>a1</code> with rank 0, and leaf <code>a1</code> its head, the packet that leaves. Every node on the path gives out one element. Before the egress the switch writes the rank that each level gave out into the fields of <code>DequeueRankFields</code>.</p>
+          </li>
+          <li class="step-item">
+            <button type="button" class="step-title"><span class="n">05</span>A reference names a child, not a packet</button>
+            <p>The root gives out <code>b</code>, <code>a</code>, <code>b</code>. Its reference <code>a</code> with rank 1 came with A1's second packet, but in class <code>a</code> the smallest reference is now <code>a2</code> with rank 0, so A2's packet leaves, although its own <code>rank0</code> was 3. The rank that a level gives out can belong to another packet, so <code>hpfq.p4</code> moves the virtual times of the root and of the class with <code>deq_rank0</code> and <code>deq_rank1</code>, not with the packet's own ranks. A level below the packet's leaf gets 0.</p>
+          </li>
+          <li class="step-item">
+            <button type="button" class="step-title"><span class="n">06</span>Classes take turns, and so do their flows</button>
+            <p>A2 and B1 send more. The root serves <code>a</code> and <code>b</code> in turn, and class <code>a</code> serves A1 and A2 in turn: each class gets half the port, A1 and A2 a quarter each. When A1 stops, A2 gets all of class <code>a</code>'s turns, so A1's part stays in its class. One PIFO with fair queueing and weights 1:1:2 also gives 25:25:50&#8239;% while all three send, but without A1 it shares the port 1:2, and B1 takes most of A1's part. <code>p4-pifo-hpfq</code> runs both side by side.</p>
+            <p>A tree holds <code>QueueBufferSize</code> packets for the whole port and drops the arriving packet when it is full. <code>NodeLimits</code> caps the packets of a node, and a token bucket per node (<code>NodeRates</code>, or <code>set_node_rate</code> in the flow table since 2.4) shapes a class without P4 code, as in <code>p4-pifo-shaping</code>.</p>
+          </li>
+        </ol>
+      </div>
     </div>
   </div>
 </section>
