@@ -1066,17 +1066,285 @@
           await pArrive(c, 3, 1100);
           await c.wait(1100);
         }
-      },
-      { // 06 a tree of PIFOs
-        run: async function (c) {
-          lit(c, ["p-pifo"]);
-          c.show("p-tree");
-          await c.wait(2600);
-        }
       }
     ]
   };
   chapterPifo.steps.forEach(function (s) { s.after = s.run; });
+
+  // ======================================================================
+  // Chapter 4, trees of PIFOs: P4PifoTreeScheduler (doc/switch.md, "PIFO
+  // trees"; utils/p4-pifo-tree.h) with Tree=root(a(a1,a2),b). A packet enters
+  // its leaf with the rank of the leaf's level, and at the same time each node
+  // above gets a reference to its child on the path, with the rank of its own
+  // level; of equal ranks, the earlier element goes first. The port pops the
+  // root's smallest reference, then the smallest element of the node that it
+  // names, down to a leaf, whose head leaves. The ranks are those of hpfq.p4
+  // for packets of one size and equal weights: rank0 = max(V0, finish of the
+  // class), rank1 = max(V of the class, finish of the flow), rank2 = rank1,
+  // and each finish becomes rank + 1; the egress moves V0 and V of the class
+  // up to deq_rank0 and deq_rank1, the ranks that the levels gave out.
+  // ======================================================================
+  var TN = {
+    root: { head: 716, y: 122, bot: [600, 142] },
+    a: { head: 606, y: 240, top: [505, 196], bot: [505, 264], parent: "root" },
+    b: { head: 876, y: 240, top: [780, 196], parent: "root", leaf: 2 },
+    a1: { head: 486, y: 366, top: [425, 322], parent: "a", leaf: 0 },
+    a2: { head: 676, y: 366, top: [615, 322], parent: "a", leaf: 1 }
+  };
+  var TF = [null,
+    { name: "A1", cls: "a", leaf: "a1" },
+    { name: "A2", cls: "a", leaf: "a2" },
+    { name: "B1", cls: "b", leaf: "b" }];
+  var T_Y = 296;                                              // from the hosts through the ingress
+  var T_IN = { a1: [[330, T_Y], [330, 366]], a2: [[520, T_Y], [520, 366]], b: [[646, T_Y], [646, 240]] };
+  var T_OUT = { a1: [[500, 366], [500, 400], [924, 400]], a2: [[690, 366], [690, 400], [924, 400]], b: [[924, 240]] };
+  function tSlotX(n, j) { return TN[n].head - j * 24; }      // j-th element from the head
+  function tStripX(k) { return 478 + k * 26; }                // k-th packet at Host 3
+  // a packet (cls "qp fN") or a reference (cls "tref c-<child>") with its rank and a tag above
+  function tElem(cls, rank, tag) {
+    var g = document.createElementNS(SVGNS, "g");
+    g.setAttribute("class", cls);
+    var r = document.createElementNS(SVGNS, "rect");
+    [["x", "-8.5"], ["y", "-6"], ["width", "17"], ["height", "12"], ["rx", "3"]].forEach(function (a) { r.setAttribute(a[0], a[1]); });
+    var t = document.createElementNS(SVGNS, "text");
+    t.setAttribute("y", "3");
+    t.setAttribute("text-anchor", "middle");
+    t.textContent = String(rank);
+    var tg = document.createElementNS(SVGNS, "text");
+    tg.setAttribute("class", "qf");
+    tg.setAttribute("y", "-9");
+    tg.setAttribute("text-anchor", "middle");
+    tg.textContent = tag;
+    g.appendChild(r);
+    g.appendChild(t);
+    g.appendChild(tg);
+    g._rank = rank;
+    $("tr-pkts").appendChild(g);
+    return g;
+  }
+  // node n's PIFO takes el after every element whose rank is not larger
+  function tInsert(c, n, el) {
+    var q = c.p.state.nodes[n], j = q.length;
+    for (var k = 0; k < q.length; k++) { if (q[k]._rank > el._rank) { j = k; break; } }
+    q.splice(j, 0, el);
+  }
+  // the slot of el in node n; a reference that has not risen yet takes no slot
+  function tIndex(c, n, el) {
+    var q = c.p.state.nodes[n], j = 0;
+    for (var k = 0; k < q.length && q[k] !== el; k++) { if (!q[k]._hidden) j++; }
+    return j;
+  }
+  function tLane(c, n, ms) {
+    var y = TN[n].y, items = [], j = 0;
+    c.p.state.nodes[n].forEach(function (el) {
+      if (el._hidden) return;
+      if (!el._flying) items.push({ el: el, from: el._x, to: tSlotX(n, j) });
+      j++;
+    });
+    return c.tween(ms, function (t) {
+      items.forEach(function (it) { qPos(it.el, it.from + (it.to - it.from) * t, y); });
+    });
+  }
+  function tClear(c) {
+    Array.prototype.forEach.call(c.p.svg.querySelectorAll(".box.on, .wire.on"), function (el) { el.classList.remove("on"); });
+  }
+  // the reference to node ch rises along the edge into the PIFO of ch's parent
+  function tRise(c, ref, ch, ms) {
+    var p = TN[ch].parent, edge = "tr-e-" + ch;
+    ref._hidden = false;
+    qPos(ref, TN[ch].top[0], TN[ch].top[1]);
+    ref.style.opacity = "";
+    c.add(edge, "on-violet");
+    var dest = tSlotX(p, tIndex(c, p, ref));
+    return Promise.all([
+      tLane(c, p, 300),
+      qFly(c, ref, [TN[ch].top, TN[p].bot, [dest, TN[p].y]], ms)
+    ]).then(function () {
+      ref._flying = false;
+      c.rm(edge, "on-violet");
+      return tLane(c, p, 160);
+    });
+  }
+  // a packet of flow f: the ingress writes its leaf and ranks, the packet enters
+  // its leaf, and the references to its path enter the nodes above (they rise
+  // one after the other in the picture; the PIFOs take them at once)
+  function tArrive(c, f, ms) {
+    var st = c.p.state, F = TF[f], cls = F.cls, leaf = F.leaf;
+    var r0 = Math.max(st.V0, st.cf[cls]);
+    st.cf[cls] = r0 + 1;
+    var r1 = Math.max(st.V[cls], st.ff[f]);
+    st.ff[f] = r1 + 1;
+    c.text("tr-c" + cls, "class " + cls + " finish = " + st.cf[cls]);
+    c.text("tr-f" + f, F.name + " finish = " + st.ff[f]);
+    c.add("tr-rc" + cls, "hit");
+    c.add("tr-r" + f, "hit");
+    c.text("tr-m1", "meta.leaf = " + TN[leaf].leaf + "   (" + leaf + ", flow " + F.name + ")");
+    c.text("tr-m2", "rank0 = " + r0 + "  rank1 = " + r1 + "  rank2 = " + (cls === "a" ? r1 : "–"));
+    c.add("tr-m1", "changed");
+    c.add("tr-m2", "changed");
+    // the leaf orders by the rank of its level: rank2 in a1 and a2, rank1 in b; both are r1
+    var pkt = tElem("qp f" + f, r1, F.name);
+    pkt._f = f;
+    pkt._flying = true;
+    tInsert(c, leaf, pkt);
+    var refs = [];
+    if (cls === "a") refs.push({ el: tElem("tref c-" + leaf, r1, "→" + leaf), ch: leaf });
+    refs.push({ el: tElem("tref c-" + cls, r0, "→" + cls), ch: cls });
+    refs.forEach(function (r) {
+      r.el._child = r.ch;
+      r.el._flying = true;
+      r.el._hidden = true;
+      r.el.style.opacity = "0";
+      tInsert(c, TN[r.ch].parent, r.el);
+    });
+    qPos(pkt, 96, T_Y);
+    var dest = tSlotX(leaf, tIndex(c, leaf, pkt));
+    var pts = [[96, T_Y]].concat(T_IN[leaf], [[dest, TN[leaf].y]]);
+    return Promise.all([tLane(c, leaf, 300), qFly(c, pkt, pts, ms)]).then(function () {
+      pkt._flying = false;
+      c.rm("tr-r" + f, "hit");
+      c.rm("tr-rc" + cls, "hit");
+      return tLane(c, leaf, 160);
+    }).then(function () {
+      return refs.reduce(function (chain, r) {
+        return chain.then(function () { return tRise(c, r.el, r.ch, 650); });
+      }, Promise.resolve());
+    });
+  }
+  function tStagger(c, flows, gap, ms) {
+    return Promise.all(flows.map(function (f, i) {
+      return c.wait(i * gap).then(function () { return tArrive(c, f, ms); });
+    }));
+  }
+  // the head el of node n is given out: it lights up and fades, and the PIFO moves up
+  function tPop(c, el, n) {
+    el.classList.add("pop");
+    var x = el._x, y = el._y;
+    return c.wait(280).then(function () {
+      return Promise.all([
+        c.tween(280, function (u) { qPos(el, x, y - 10 * u); el.style.opacity = String(1 - u); }),
+        tLane(c, n, 300)
+      ]);
+    }).then(function () { el.remove(); });
+  }
+  // port 1 can send: from the root down to a leaf, whose head leaves for Host 3
+  async function tServe(c) {
+    var st = c.p.state, N = st.nodes;
+    tClear(c);
+    c.add("tr-port");
+    c.add("tr-root");
+    var ref0 = N.root.shift(), ch = ref0._child, deq0 = ref0._rank, deq1, leaf = ch;
+    c.add("tr-e-" + ch);
+    await tPop(c, ref0, "root");
+    if (ch === "a") {
+      c.add("tr-a");
+      var ref1 = N.a.shift();
+      leaf = ref1._child;
+      deq1 = ref1._rank;
+      c.add("tr-e-" + leaf);
+      await tPop(c, ref1, "a");
+    }
+    var pkt = N[leaf].shift();
+    if (ch !== "a") deq1 = pkt._rank;                         // b is a leaf at level 1
+    c.add("tr-" + leaf);
+    pkt.classList.add("pop");
+    var F = TF[pkt._f];
+    // the egress: the virtual times follow the ranks that the levels gave out
+    st.V0 = Math.max(st.V0, deq0);
+    st.V[F.cls] = Math.max(st.V[F.cls], deq1);
+    c.text("tr-v0", "V0 = " + st.V0);
+    c.text("tr-v1", "V a = " + st.V.a + " · V b = " + st.V.b);
+    c.text("tr-m3", "deq_rank0 = " + deq0 + "  deq_rank1 = " + deq1 + "   (" + F.name + " leaves)");
+    c.add("tr-m3", "changed");
+    var xk = tStripX(st.out++);
+    var pts = [[pkt._x, pkt._y]].concat(T_OUT[leaf], [[924, 66], [xk, 66], [xk, 45]]);
+    var lane = tLane(c, leaf, 320);
+    var fly = qFly(c, pkt, pts, 1100).then(function () {
+      pkt.classList.remove("pop");
+      pkt.querySelector("text:not(.qf)").textContent = "";
+      st.cnt[pkt._f]++;
+      c.text("tr-cnt", "A1 " + st.cnt[1] + " · A2 " + st.cnt[2] + " · B1 " + st.cnt[3]);
+      c.add("tr-cnt", "changed");
+    });
+    st.flights.push(lane.catch(noop), fly.catch(noop));
+    await c.wait(450);
+  }
+  async function tServeN(c, n) {
+    var st = c.p.state;
+    for (var i = 0; i < n; i++) await tServe(c);
+    var f = st.flights;
+    st.flights = [];
+    await Promise.all(f);
+    if (c.sig.aborted) throw ABORT;
+  }
+
+  // Each step is deterministic, so its end state is simply the step run instantly.
+  var chapterTree = {
+    reset: function (c) {
+      var st = c.p.state;
+      $("tr-pkts").textContent = "";
+      st.nodes = { root: [], a: [], b: [], a1: [], a2: [] };
+      st.V0 = 0; st.V = { a: 0, b: 0 }; st.cf = { a: 0, b: 0 }; st.ff = [0, 0, 0, 0];
+      st.cnt = [0, 0, 0, 0]; st.out = 0; st.flights = [];
+    },
+    steps: [
+      { // 01 the shape: the root, the classes, the leaves
+        run: async function (c) {
+          tClear(c);
+          var order = [["tr-root"], ["tr-e-a", "tr-e-b"], ["tr-a", "tr-b"], ["tr-e-a1", "tr-e-a2"], ["tr-a1", "tr-a2"]];
+          for (var k = 0; k < order.length; k++) {
+            order[k].forEach(function (id) { c.add(id); });
+            await c.wait(380);
+          }
+          await c.wait(1400);
+        }
+      },
+      { // 02 one packet of A1: its leaf, and a reference per level above
+        run: async function (c) {
+          tClear(c);
+          c.add("tr-ing");
+          await c.wait(300);
+          await tArrive(c, 1, 1500);
+          await c.wait(1000);
+        }
+      },
+      { // 03 A1's burst, then A2 and B1: each node pushes in by rank
+        run: async function (c) {
+          tClear(c);
+          c.add("tr-ing");
+          await tStagger(c, [1, 1, 2, 3, 3], 420, 1300);
+          await c.wait(1200);
+        }
+      },
+      { // 04 the root gives out a, a gives out a1, a1's head leaves
+        run: async function (c) {
+          await tServeN(c, 1);
+          await c.wait(1400);
+        }
+      },
+      { // 05 b, then a: the reference of A1's packet lets A2's packet out, then b
+        run: async function (c) {
+          await tServe(c);
+          await tServe(c);
+          c.text("tr-note", "root gave out a · 1 (A1's reference), node a gave out a2 · 0: A2's packet leaves");
+          c.show("tr-note");
+          await tServeN(c, 1);
+          await c.wait(1800);
+        }
+      },
+      { // 06 A2 and B1 send more: classes and flows take turns
+        run: async function (c) {
+          c.hide("tr-note");
+          tClear(c);
+          c.add("tr-ing");
+          await tStagger(c, [3, 2, 3, 2, 3], 360, 1200);
+          await tServeN(c, 7);
+          await c.wait(1600);
+        }
+      }
+    ]
+  };
+  chapterTree.steps.forEach(function (s) { s.after = s.run; });
 
   // ======================================================================
   // Chapter 4: custom headers
@@ -1736,7 +2004,7 @@
   }
 
   // ---------- wire up ----------
-  var defs = { "switch": chapterSwitch, pipeline: chapterPipeline, queues: chapterQueues, pifo: chapterPifo, headers: chapterHeaders };
+  var defs = { "switch": chapterSwitch, pipeline: chapterPipeline, queues: chapterQueues, pifo: chapterPifo, tree: chapterTree, headers: chapterHeaders };
   Array.prototype.forEach.call(document.querySelectorAll("[data-player]"), function (root) {
     var def = defs[root.getAttribute("data-player")];
     if (!def) return;
