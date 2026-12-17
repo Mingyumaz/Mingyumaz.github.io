@@ -13,6 +13,10 @@ The P4sim project site is a hand-written static sub-site of this personal site (
 
 ## Change log
 
+### 2026-12-17 · Versioned asset links
+
+Right after the trees of PIFOs went live, a browser showed the new "Inside the switch" page with the old `inside.js` from its cache: the new player had no chapter and stood still. GitHub Pages sends `Cache-Control: max-age=600`, so for up to 10 minutes a browser may pair a new page with older CSS or JavaScript. All four pages now load `assets/*.css` and `assets/*.js` with `?v=20261217`; see [2. Edit](#2-edit) for when to change it.
+
 ### 2026-12-17 · Inside the switch: trees of PIFOs
 
 Chapter 4 gets a second walkthrough, "Trees of PIFOs" (`#ch4-tree`, prefix `tr-`), in place of its static step 6. Sources: `doc/switch.md` (PIFO trees), `utils/p4-pifo-tree.h` and `examples/p4src/hpfq/hpfq.p4` on `main` at `e0343ed`.
@@ -300,6 +304,7 @@ The pages are plain HTML, CSS and JavaScript: no build step, framework or extern
 - **Theme**: use the CSS variables of `style.css`, which define both the light and the dark theme. The animation stages are dark in both themes.
 - **Language**: page text is English and short. Each claim about P4sim needs a source in the p4sim code or docs (see [Facts to keep in sync](#facts-to-keep-in-sync-with-p4sim)).
 - **Navigation**: each page has its own copy of the top navigation and the footer. A new page needs a link in the `topnav` of every page.
+- **Asset versions**: every page loads its CSS and JavaScript as `assets/<file>?v=<YYYYMMDD>`, one value on all pages. When a file in `assets/` changes, set the date of the change on every page: `sed -i -E 's/\?v=[0-9]{8}"/?v=YYYYMMDD"/' source/p4sim/index.html source/p4sim/*/index.html`. Otherwise a browser may use a cached older file with the new page for up to 10 minutes.
 
 ### 3. Preview locally
 
@@ -360,7 +365,7 @@ diff -r source/p4sim _site/p4sim && echo same
    done
    ```
 
-3. GitHub Pages caches pages for a few minutes: reload with Ctrl+F5 if the old page still shows.
+3. GitHub Pages caches pages for up to 10 minutes (`max-age=600`): reload with Ctrl+F5 if the old page still shows. The `?v=` of the asset links (see [2. Edit](#2-edit)) makes a new page load its new CSS and JavaScript.
 
 If a deploy fails, open the run in the Actions tab. A failed `bundle install` usually means `Gemfile.lock` does not match `Gemfile`. The deploy job also needs Settings → Pages → Source to be **GitHub Actions**.
 
