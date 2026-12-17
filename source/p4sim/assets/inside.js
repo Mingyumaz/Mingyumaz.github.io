@@ -1,4 +1,4 @@
-// Inside the switch: step players for the three animated walkthroughs.
+// Inside the switch: step players for the animated walkthroughs.
 // Each player shows one step at a time. A step is an async run() that animates,
 // plus an optional after() that sets its end state instantly; jumping to step i
 // replays after() of steps 0..i-1 before running step i.
@@ -147,13 +147,16 @@
       });
     });
     if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entries) {
+      this.io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
+          if (self.hidden()) return;                          // a tab hid it: resume() watches again
           self.visible = en.isIntersecting;
-          if (self.visible && !self.started) { self.started = true; self.go(0); }
+          // the first time in view, or again after a tab showed it (resume): play from the current step
+          if (self.visible && !self.started) { self.started = true; self.go(self.i); }
           else if (self.visible && self.done) self.scheduleNext();
         });
-      }, { threshold: 0.35 }).observe(root.querySelector(".stage"));
+      }, { threshold: 0.35 });
+      this.io.observe(this.stageEl);
     } else {
       this.visible = true;
       this.started = true;
@@ -279,6 +282,25 @@
     }).catch(function (e) {
       if (e !== ABORT && window.console) console.error(e);
     });
+  };
+
+  Player.prototype.hidden = function () { return !!this.root.closest("[hidden]"); };
+  // a tab hides the player: stop the step, and stop watching the stage (reports
+  // that are still queued are dropped)
+  Player.prototype.suspend = function () {
+    if (this.sig) this.sig.abort();
+    this.sig = null;
+    this.started = false;
+    this.done = false;
+    this.visible = false;
+    if (this.io) { this.io.unobserve(this.stageEl); this.io.takeRecords(); }
+  };
+  // the tab shows it again: watch the stage anew, whose first report plays the
+  // current step once it is in view; without IntersectionObserver, play at once
+  Player.prototype.resume = function () {
+    if (this.io) { this.io.observe(this.stageEl); return; }
+    this.visible = true;
+    if (!this.started) { this.started = true; this.go(this.i); }
   };
 
   Player.prototype.scheduleNext = function () {
@@ -1179,7 +1201,7 @@
     c.add("tr-rc" + cls, "hit");
     c.add("tr-r" + f, "hit");
     c.text("tr-m1", "meta.leaf = " + TN[leaf].leaf + "   (" + leaf + ", flow " + F.name + ")");
-    c.text("tr-m2", "rank0 = " + r0 + "  rank1 = " + r1 + "  rank2 = " + (cls === "a" ? r1 : "–"));
+    c.text("tr-m2", "rank0 = " + r0 + "  rank1 = " + r1 + "  rank2 = " + (cls === "a" ? r1 : r1 + " (unused)"));
     c.add("tr-m1", "changed");
     c.add("tr-m2", "changed");
     // the leaf orders by the rank of its level: rank2 in a1 and a2, rank1 in b; both are r1
@@ -1227,7 +1249,7 @@
       ]);
     }).then(function () { el.remove(); });
   }
-  // port 1 can send: from the root down to a leaf, whose head leaves for Host 3
+  // port 3 can send: from the root down to a leaf, whose head leaves for Host 3
   async function tServe(c) {
     var st = c.p.state, N = st.nodes;
     tClear(c);
@@ -1345,6 +1367,712 @@
     ]
   };
   chapterTree.steps.forEach(function (s) { s.after = s.run; });
+
+  // ======================================================================
+  // Chapter 4, beyond one PIFO (tabs B to D): shared helpers. A port sends one
+  // packet per frame time (a slot); the walkthroughs step slot by slot.
+  // ======================================================================
+  // a packet or a reference in group gid: cls "qp fN", "qp rk", "qp idle" or "tref c-x"
+  function mkEl(gid, cls, text, tag) {
+    var g = document.createElementNS(SVGNS, "g");
+    g.setAttribute("class", cls);
+    var r = document.createElementNS(SVGNS, "rect");
+    [["x", "-8.5"], ["y", "-6"], ["width", "17"], ["height", "12"], ["rx", "3"]].forEach(function (a) { r.setAttribute(a[0], a[1]); });
+    g.appendChild(r);
+    var t = document.createElementNS(SVGNS, "text");
+    t.setAttribute("y", "3");
+    t.setAttribute("text-anchor", "middle");
+    t.textContent = text === undefined || text === null ? "" : String(text);
+    g.appendChild(t);
+    if (tag) {
+      var tg = document.createElementNS(SVGNS, "text");
+      tg.setAttribute("class", "qf");
+      tg.setAttribute("y", "-9");
+      tg.setAttribute("text-anchor", "middle");
+      tg.textContent = tag;
+      g.appendChild(tg);
+    }
+    $(gid).appendChild(g);
+    return g;
+  }
+  // a PIFO (by rank, equal ranks in the order they came) or a FIFO, drawn as a lane:
+  // the head at x head, the others dx apart; beyond max they are not drawn
+  function Lane(head, y, dx, max, fifo) { return { q: [], head: head, y: y, dx: dx, max: max, fifo: !!fifo }; }
+  function lnInsert(L, el) {
+    var j = L.q.length;
+    if (!L.fifo) { for (var k = 0; k < L.q.length; k++) { if (L.q[k]._rank > el._rank) { j = k; break; } } }
+    L.q.splice(j, 0, el);
+    return j;
+  }
+  function lnSlot(L, j) { return L.head - Math.min(j, L.max) * L.dx; }
+  function lnSlide(c, L, ms) {
+    var items = [];
+    L.q.forEach(function (el, j) {
+      if (el._flying) return;
+      el.style.opacity = j < L.max ? "" : "0";
+      items.push({ el: el, from: el._x === undefined ? lnSlot(L, j) : el._x, to: lnSlot(L, j) });
+    });
+    return c.tween(ms, function (t) {
+      items.forEach(function (it) { qPos(it.el, it.from + (it.to - it.from) * t, L.y); });
+    });
+  }
+  // el enters lane L from x fromX and slides to its place
+  function lnEnter(c, L, el, fromX, ms) {
+    var j = lnInsert(L, el), to = lnSlot(L, j);
+    el._flying = true;
+    qPos(el, fromX, L.y);
+    if (j >= L.max) el.style.opacity = "0";
+    return Promise.all([
+      lnSlide(c, L, 260),
+      c.tween(ms, function (t) { qPos(el, fromX + (to - fromX) * t, L.y); })
+    ]).then(function () { el._flying = false; return lnSlide(c, L, 120); });
+  }
+  // el appears in its place in lane L (a reference that a node takes)
+  function lnAppear(c, L, el, ms) {
+    var j = lnInsert(L, el);
+    el._flying = true;
+    qPos(el, lnSlot(L, j), L.y);
+    el.style.opacity = "0";
+    var show = j < L.max;
+    return Promise.all([
+      lnSlide(c, L, 260),
+      c.tween(ms, function (t) { el.style.opacity = show ? String(t) : "0"; })
+    ]).then(function () { el._flying = false; return lnSlide(c, L, 120); });
+  }
+  // a reference given out: it lights up and fades
+  function popOut(c, el) {
+    el.classList.add("pop");
+    var x = el._x, y = el._y;
+    return c.wait(200).then(function () {
+      return c.tween(240, function (u) { qPos(el, x, y - 10 * u); el.style.opacity = String(1 - u); });
+    }).then(function () { el.remove(); });
+  }
+  // what a port sent, newest at x: el flies along pts into the newest place, the others move left
+  function Ribbon(x, y, dx, n) { return { cells: [], x: x, y: y, dx: dx, n: n }; }
+  function rbPush(c, R, el, pts, ms) {
+    var old = R.cells.map(function (o) { return { el: o, from: o._x }; });
+    R.cells.push(el);
+    var gone = R.cells.length > R.n ? R.cells.shift() : null;
+    return Promise.all([
+      c.tween(220, function (t) {
+        old.forEach(function (o) { qPos(o.el, o.from - R.dx * t, R.y); });
+        if (gone) gone.style.opacity = String(1 - t);
+      }).then(function () { if (gone) gone.remove(); }),
+      qFly(c, el, pts.concat([[R.x, R.y]]), ms)
+    ]);
+  }
+  // shares of counts, as bars (each right after its background) and percentages
+  function setShares(c, counts, rows) {
+    var total = 0;
+    rows.forEach(function (r) { total += counts[r[0]]; });
+    rows.forEach(function (r) {
+      var f = total ? counts[r[0]] / total : 0, bar = $(r[1]);
+      bar.setAttribute("width", (f * +bar.previousElementSibling.getAttribute("width")).toFixed(1));
+      c.text(r[2], total ? Math.round(f * 100) + " %" : "–");
+    });
+  }
+  function resetBars(svg) {
+    Array.prototype.forEach.call(svg.querySelectorAll(".bar"), function (b) { b.setAttribute("width", "0"); });
+  }
+
+  // ======================================================================
+  // Tab B: one PIFO with the ranks of stfq.p4 (weights 1:1:2), next to the
+  // tree root(a(a1,a2),b) with the ranks of hpfq.p4, as in p4-pifo-hpfq. The
+  // three flows send more than their share, so each keeps packets waiting:
+  // when a packet of a flow leaves, the flow's next one arrives. One PIFO:
+  // rank = max(V, finish of the flow), finish = rank + cost (A1 and A2 2,
+  // B1 1), V = the rank of the packet that leaves. The tree: as in tab A.
+  // Ranks are in frame lengths (stfq.p4 adds length x cost), the tree's in two
+  // (hpfq.p4 has the cost 2 at both levels).
+  // ======================================================================
+  var HV_COST = [0, 2, 2, 1];
+  var HV_EXIT = { a1: 241, a2: 424, b: 606 };                 // from a leaf down to the bus to port 3
+  function hvText(c) {
+    var st = c.p.state;
+    c.text("hv-ff", "finish: A1 " + st.F[1] + " · A2 " + st.F[2] + " · B1 " + st.F[3] + " · V = " + st.V);
+    c.text("hv-tf", "finish: a " + st.cf.a + " · b " + st.cf.b + " · A1 " + st.ff[1] + " · A2 " + st.ff[2] +
+      " · B1 " + st.ff[3] + " · V0 = " + st.V0 + " · V a = " + st.Vc.a);
+  }
+  function hvFlatArrive(c, f, ms) {
+    var st = c.p.state, rank = Math.max(st.V, st.F[f]);
+    st.F[f] = rank + HV_COST[f];
+    var el = mkEl("hv-pkts", "qp f" + f, rank, TF[f].name);
+    el._f = f;
+    el._rank = rank;
+    return lnEnter(c, st.flat, el, 36, ms);
+  }
+  function hvTreeArrive(c, f, ms) {
+    var st = c.p.state, F = TF[f], cls = F.cls, T = st.T;
+    var r0 = Math.max(st.V0, st.cf[cls]);
+    st.cf[cls] = r0 + 1;
+    var r1 = Math.max(st.Vc[cls], st.ff[f]);
+    st.ff[f] = r1 + 1;
+    var pkt = mkEl("hv-pkts", "qp f" + f, r1, F.name);
+    pkt._f = f;
+    pkt._rank = r1;
+    var moves = [lnEnter(c, T[F.leaf], pkt, T[F.leaf].head - 150, ms)];
+    if (cls === "a") {
+      var ra = mkEl("hv-pkts", "tref c-" + F.leaf, r1, "→" + F.leaf);
+      ra._rank = r1;
+      ra._child = F.leaf;
+      moves.push(lnAppear(c, T.a, ra, ms));
+    }
+    var r = mkEl("hv-pkts", "tref c-" + cls, r0, "→" + cls);
+    r._rank = r0;
+    r._child = cls;
+    moves.push(lnAppear(c, T.root, r, ms));
+    return Promise.all(moves);
+  }
+  // the port sends the head of the PIFO: { f: its flow, done: when it reached Host 3 }
+  function hvFlatServe(c, ms) {
+    var st = c.p.state, el = st.flat.q.shift();
+    if (!el) return { f: 0, done: Promise.resolve() };
+    st.V = el._rank;
+    c.add("hv-p1");
+    return { f: el._f, done: Promise.all([
+      lnSlide(c, st.flat, 300),
+      rbPush(c, st.R[0], el, [[el._x, 162], [658, 162]], ms)
+    ]).then(function () {
+      el.querySelector("text:not(.qf)").textContent = "";
+      c.rm("hv-p1");
+    }) };
+  }
+  // from the root down to a leaf, whose head leaves: { f, done } as above
+  function hvTreeServe(c, ms) {
+    var st = c.p.state, T = st.T, ref0 = T.root.q.shift();
+    if (!ref0) return { f: 0, done: Promise.resolve() };
+    var deq0 = ref0._rank, leaf = ref0._child, deq1;
+    var moves = [popOut(c, ref0), lnSlide(c, T.root, 300)];
+    if (leaf === "a") {
+      var ref1 = T.a.q.shift();
+      leaf = ref1._child;
+      deq1 = ref1._rank;
+      moves.push(popOut(c, ref1), lnSlide(c, T.a, 300));
+    }
+    var pkt = T[leaf].q.shift();
+    if (deq1 === undefined) deq1 = pkt._rank;                 // b is a leaf at level 1
+    var cls = TF[pkt._f].cls;
+    st.V0 = Math.max(st.V0, deq0);                            // the egress, from DequeueRankFields
+    st.Vc[cls] = Math.max(st.Vc[cls], deq1);
+    c.add("hv-p2");
+    var x = HV_EXIT[leaf];
+    moves.push(lnSlide(c, T[leaf], 300),
+      rbPush(c, st.R[1], pkt, [[pkt._x, 383], [x, 383], [x, 418], [618, 418], [618, 398], [658, 398]], ms));
+    return { f: pkt._f, done: Promise.all(moves).then(function () {
+      pkt.querySelector("text:not(.qf)").textContent = "";
+      c.rm("hv-p2");
+    }) };
+  }
+  var HV_ROWS = [
+    [[1, "hv-b1-1", "hv-p1-1"], [2, "hv-b1-2", "hv-p1-2"], [3, "hv-b1-3", "hv-p1-3"]],
+    [[1, "hv-b2-1", "hv-p2-1"], [2, "hv-b2-2", "hv-p2-2"], [3, "hv-b2-3", "hv-p2-3"]]];
+  function hvLeft(st, row) {                                  // packets of A1 still in the switch
+    return row === 0 ? st.flat.q.some(function (el) { return el._f === 1; }) : st.T.a1.q.length > 0;
+  }
+  // one slot: each port sends its next packet, and that packet's flow sends its next one
+  async function hvSlot(c, ms) {
+    var st = c.p.state;
+    var sent = [hvFlatServe(c, ms), hvTreeServe(c, ms)];
+    hvText(c);
+    var moves = sent.map(function (s) { return s.done; });
+    sent.forEach(function (s, row) {
+      if (s.f && st.on[s.f]) {
+        moves.push(c.wait(ms * 0.3).then(function () {
+          var p = row === 0 ? hvFlatArrive(c, s.f, ms * 0.6) : hvTreeArrive(c, s.f, ms * 0.6);
+          hvText(c);
+          return p;
+        }));
+      }
+    });
+    await Promise.all(moves);
+    sent.forEach(function (s, row) { if (s.f) st.cnt[row][s.f]++; });
+    // A1's last packet has left both switches: both count from here, at once
+    if (!st.on[1] && !st.clean && !hvLeft(st, 0) && !hvLeft(st, 1)) {
+      st.clean = true;
+      st.cnt = [[0, 0, 0, 0], [0, 0, 0, 0]];
+      c.text("hv-s1", "without A1");
+      c.text("hv-s2", "without A1");
+    }
+    HV_ROWS.forEach(function (rows, row) { setShares(c, st.cnt[row], rows); });
+  }
+  async function hvSlots(c, n, ms) {
+    for (var i = 0; i < n; i++) await hvSlot(c, ms);
+  }
+
+  var chapterHpfq = {
+    reset: function (c) {
+      var st = c.p.state;
+      $("hv-pkts").textContent = "";
+      resetBars(c.p.svg);
+      st.flat = Lane(586, 162, 24, 23);
+      st.T = { root: Lane(586, 307, 24, 22), a: Lane(586, 341, 24, 22),
+        a1: Lane(222, 383, 24, 7), a2: Lane(406, 383, 24, 7), b: Lane(588, 383, 24, 7) };
+      st.F = [0, 0, 0, 0]; st.V = 0;
+      st.cf = { a: 0, b: 0 }; st.ff = [0, 0, 0, 0]; st.V0 = 0; st.Vc = { a: 0, b: 0 };
+      st.on = [false, true, true, true];
+      st.clean = false;
+      st.cnt = [[0, 0, 0, 0], [0, 0, 0, 0]];
+      st.R = [Ribbon(928, 162, 18, 12), Ribbon(928, 398, 18, 12)];
+    },
+    steps: [
+      { // 01 the two switches fill up: four packets per flow in the PIFO, three per leaf in the tree
+        run: async function (c) {
+          lit(c, ["hv-flat", "hv-tree"]);
+          for (var k = 0; k < 4; k++) {
+            var moves = [];
+            for (var f = 1; f <= 3; f++) {
+              moves.push(hvFlatArrive(c, f, 500));
+              if (k < 3) moves.push(hvTreeArrive(c, f, 500));
+            }
+            hvText(c);
+            await Promise.all(moves);
+            await c.wait(250);
+          }
+          await c.wait(1200);
+        }
+      },
+      { // 02 all three send: 25 : 25 : 50 in both
+        run: async function (c) {
+          lit(c, ["hv-o1", "hv-o2"]);
+          c.text("hv-s1", "all three send");
+          c.text("hv-s2", "all three send");
+          await hvSlots(c, 12, 640);
+          await c.wait(1200);
+        }
+      },
+      { // 03 A1 stops: its waiting packets leave, then one PIFO gives 1:2, the tree 1:1
+        run: async function (c) {
+          var st = c.p.state;
+          st.on[1] = false;
+          st.cnt = [[0, 0, 0, 0], [0, 0, 0, 0]];
+          c.text("hv-s1", "draining A1");
+          c.text("hv-s2", "draining A1");
+          lit(c, ["hv-o1", "hv-o2"]);
+          for (var k = 0; k < 30 && !st.clean; k++) await hvSlot(c, 560);
+          await hvSlots(c, 6, 560);
+          await c.wait(1200);
+        }
+      },
+      { // 04 the classes are isolated: a few more slots, and what p4-pifo-hpfq measures
+        run: async function (c) {
+          c.text("hv-note", "p4-pifo-hpfq without A1: one PIFO 33.3 / 66.7 %, the tree 50.0 / 50.0 %");
+          c.show("hv-note");
+          lit(c, ["hv-o1", "hv-o2"]);
+          await hvSlots(c, 6, 560);
+          await c.wait(1800);
+        }
+      }
+    ]
+  };
+  chapterHpfq.steps.forEach(function (s) { s.after = s.run; });
+
+  // ======================================================================
+  // Tab C: shaping with a token bucket, as in p4-pifo-shaping. Tree root(a,b);
+  // shaping.p4 gives class A rank0 0 and class B rank0 1 at the root, rank1 0
+  // in the leaves. A1 and B1 each send 80 % of the port (4 slots of 5). With
+  // NodeRates=a:30Mbps the bucket of a gains 450 bytes per slot (30 % of a
+  // 1500-byte frame time) and a reference to a enters the root once it holds
+  // 1500; it fills up to the burst (at least one packet) only while no
+  // reference waits, so the rate holds over time (as GCRA). A new bucket starts
+  // full, as in P4sim; the bucket is checked once per slot.
+  // ======================================================================
+  var SH_PKT = 1500, SH_GAIN = 450;
+  var SH_ROWS = [[1, "sh-b1", "sh-p1"], [3, "sh-b3", "sh-p3"], [0, "sh-b0", "sh-p0"]];
+  function shText(c) {
+    var st = c.p.state, h = st.limit ? 62 * Math.min(1, st.tokens / st.cap) : 0;
+    var tok = $("sh-tok");
+    tok.setAttribute("y", (154 - h).toFixed(1));
+    tok.setAttribute("height", h.toFixed(1));
+    c.text("sh-tk", st.limit ? st.tokens + " of " + st.cap + " B" : "no limit");
+    c.text("sh-na", st.leaf.a.q.length + " waiting");
+    c.text("sh-nb", st.leaf.b.q.length + " waiting");
+  }
+  // a packet of flow f enters its leaf; B1's reference enters the root at once, A1's waits for the bucket
+  function shArrive(c, f, ms) {
+    var st = c.p.state, leaf = f === 1 ? "a" : "b";
+    var pkt = mkEl("sh-pkts", "qp f" + f, "", f === 1 ? "A1" : "B1");
+    pkt._f = f;
+    pkt._rank = 0;
+    c.add(f === 1 ? "sh-r1" : "sh-r3", "hit");
+    var moves = [lnEnter(c, st.leaf[leaf], pkt, 346, ms).then(function () { c.rm(f === 1 ? "sh-r1" : "sh-r3", "hit"); })];
+    if (f === 1) st.wait++;
+    else moves.push(shRef(c, "b", ms));
+    return Promise.all(moves);
+  }
+  // a reference to class cls rises into the root
+  function shRef(c, cls, ms) {
+    var st = c.p.state, ref = mkEl("sh-pkts", "tref c-" + cls, cls === "a" ? 0 : 1, "→" + cls);
+    ref._rank = cls === "a" ? 0 : 1;
+    ref._child = cls;
+    var j = lnInsert(st.root, ref);
+    ref._flying = true;
+    var from = cls === "a" ? [[636, 120], [700, 120]] : [[560, 300], [700, 300]];
+    qPos(ref, from[0][0], from[0][1]);
+    c.add(cls === "a" ? "sh-e-a" : "sh-e-b", "on-violet");
+    return Promise.all([
+      lnSlide(c, st.root, 260),
+      qFly(c, ref, from.concat([[700, 237], [lnSlot(st.root, j), 237]]), ms)
+    ]).then(function () {
+      ref._flying = false;
+      c.rm(cls === "a" ? "sh-e-a" : "sh-e-b", "on-violet");
+      return lnSlide(c, st.root, 120);
+    });
+  }
+  // the port can send: the root's smallest reference names the class, whose head leaves; nothing: idle
+  function shServe(c, ms) {
+    var st = c.p.state, ref = st.root.q.shift(), el, f;
+    c.add("sh-port");
+    if (!ref) {
+      el = mkEl("sh-pkts", "qp idle", "");
+      qPos(el, 690, 392);
+      f = 0;
+      return rbPush(c, st.R, el, [[690, 392]], ms * 0.5).then(function () { c.rm("sh-port"); return 0; });
+    }
+    var L = st.leaf[ref._child];
+    el = L.q.shift();
+    f = el._f;
+    var y = L.y;
+    return Promise.all([
+      popOut(c, ref), lnSlide(c, st.root, 300), lnSlide(c, L, 300),
+      rbPush(c, st.R, el, [[el._x, y], [566, y], [566, 392], [690, 392]], ms)
+    ]).then(function () { c.rm("sh-port"); return f; });
+  }
+  // one slot: the bucket fills, the hosts send, references pass the bucket, the port sends
+  async function shSlot(c, ms) {
+    var st = c.p.state, t = st.t++;
+    if (st.limit) {
+      st.tokens += SH_GAIN;
+      if (!st.wait) st.tokens = Math.min(st.tokens, st.cap);
+    }
+    var moves = [];
+    if (st.on[1] && t % 5 !== 4) moves.push(shArrive(c, 1, ms * 0.45));
+    if (st.on[3] && t % 5 !== 1) moves.push(shArrive(c, 3, ms * 0.45));
+    await Promise.all(moves);
+    var pass = [];
+    while (st.wait && (!st.limit || st.tokens >= SH_PKT)) {
+      st.wait--;
+      if (st.limit) st.tokens -= SH_PKT;
+      pass.push(shRef(c, "a", ms * 0.55));
+    }
+    shText(c);
+    if (pass.length) c.add("sh-bk", "on-amber");
+    await Promise.all(pass);
+    c.rm("sh-bk", "on-amber");
+    var f = await shServe(c, ms);
+    st.cnt[f]++;
+    if (!st.on[3] && !st.clean && !st.leaf.b.q.length) {      // B1's last packet has left: count from here
+      st.clean = true;
+      st.cnt = [0, 0, 0, 0];
+      c.text("sh-s", "without B1");
+    }
+    setShares(c, st.cnt, SH_ROWS);
+    shText(c);
+  }
+  async function shSlots(c, n, ms) {
+    for (var i = 0; i < n; i++) await shSlot(c, ms);
+  }
+
+  var chapterShaping = {
+    reset: function (c) {
+      var st = c.p.state;
+      $("sh-pkts").textContent = "";
+      resetBars(c.p.svg);
+      st.leaf = { a: Lane(536, 135, 20, 10, true), b: Lane(536, 329, 20, 10, true) };
+      st.root = Lane(922, 237, 20, 13);
+      st.R = Ribbon(928, 392, 17, 10);
+      st.limit = false; st.tokens = 0; st.cap = SH_PKT; st.wait = 0;
+      st.on = [false, true, false, true];
+      st.t = 0; st.clean = false; st.cnt = [0, 0, 0, 0];
+      shText(c);
+    },
+    steps: [
+      { // 01 strict priority without a limit: A 80 %, B 20 %
+        run: async function (c) {
+          lit(c, ["sh-ing", "sh-root"]);
+          c.text("sh-s", "no limit");
+          await shSlots(c, 10, 600);
+          await c.wait(1200);
+        }
+      },
+      { // 02 NodeRates=a:30Mbps: A 30 %, B 70 %
+        run: async function (c) {
+          var st = c.p.state;
+          st.limit = true; st.tokens = SH_PKT; st.cap = SH_PKT;   // a new bucket starts full
+          st.cnt = [0, 0, 0, 0];
+          c.text("sh-attr", "Tree=root(a,b)|NodeRates=a:30Mbps|NodeLimits=a:32,b:32");
+          c.add("sh-attr", "changed");
+          c.text("sh-s", "A ≤ 30 Mbps");
+          c.add("sh-nocode", "changed");
+          lit(c, ["sh-bk", "sh-a"]);
+          shText(c);
+          await shSlots(c, 10, 520);
+          await c.wait(1200);
+        }
+      },
+      { // 03 B1 stops: A still 30 %, the port idles
+        run: async function (c) {
+          var st = c.p.state;
+          st.on[3] = false;
+          st.cnt = [0, 0, 0, 0];
+          c.text("sh-on3", "stopped");
+          c.text("sh-s", "B1 stopped");
+          lit(c, ["sh-port", "sh-out"]);
+          for (var k = 0; k < 40 && !st.clean; k++) await shSlot(c, 440);
+          await shSlots(c, 10, 440);
+          await c.wait(1200);
+        }
+      },
+      { // 04 burst 3000 bytes: after an idle time two packets pass back to back
+        run: async function (c) {
+          var st = c.p.state;
+          // later: A1 has paused and its leaf is empty
+          $("sh-pkts").textContent = "";
+          st.leaf.a.q = []; st.leaf.b.q = []; st.root.q = []; st.R.cells = [];
+          st.wait = 0; st.tokens = 0; st.cap = 2 * SH_PKT; st.on[1] = false;
+          st.cnt = [0, 0, 0, 0]; st.clean = true;
+          resetBars(c.p.svg);
+          setShares(c, st.cnt, SH_ROWS);
+          c.text("sh-attr", "Tree=root(a,b)|NodeRates=a:30Mbps:3000|NodeLimits=a:32,b:32");
+          c.add("sh-attr", "changed");
+          c.text("sh-on1", "paused");
+          c.text("sh-s", "burst 3000 B");
+          c.text("sh-note", "later: A1 paused, its leaf is empty; the bucket fills up to 3000 B");
+          c.show("sh-note");
+          lit(c, ["sh-bk"]);
+          shText(c);
+          await shSlots(c, 7, 300);
+          st.on[1] = true;
+          st.cnt = [0, 0, 0, 0];                                // count from A1's return
+          setShares(c, st.cnt, SH_ROWS);
+          c.text("sh-on1", "sends");
+          c.text("sh-note", "A1 sends again: two frames back to back, then one per 1500 B of tokens");
+          await shSlots(c, 10, 520);
+          await c.wait(1600);
+        }
+      }
+    ]
+  };
+  chapterShaping.steps.forEach(function (s) { s.after = s.run; });
+
+  // ======================================================================
+  // Tab D: the same ranks on a PIFO, on SP-PIFO (sp_pifo.p4) and on AIFO
+  // (aifo.p4). Two packets arrive per slot, from slot 1 on each port sends
+  // one. SP-PIFO, with 4 queues here: a packet goes into the lowest priority
+  // whose bound is at most its rank, and that bound becomes its rank; below
+  // every bound it goes into the highest priority and all bounds drop by the
+  // difference (push-down); the queues are FIFOs, served by strict priority.
+  // AIFO, with C = 8 here (128 in aifo.p4): q = the share of the last 16
+  // ranks below the rank, c = the queue's length after the last departure; a
+  // packet is admitted if c < C and (c <= C/8 or q <= (C - c) / (7C/8)); else
+  // it is dropped. The window is drawn as the arrival saw it: the rank it
+  // replaces is amber, and the new rank is written in at the next arrival.
+  // ======================================================================
+  var AP_IN = [[7, 1], [4, 8], [2, 5], [7, 0], [4, 9], [1, 8], [6]];
+  var AP_WIN = [2, 5, 1, 7, 3, 6, 0, 4, 8, 2, 5, 3, 6, 1, 4, 7];
+  var AP_C = 8;
+  var AP_SPY = [176, 212, 248, 284];
+  function apCells(st) {
+    var k = 0;
+    st.inCells = [];
+    AP_IN.forEach(function (slot, s) {
+      slot.forEach(function (r) {
+        var g = mkEl("ap-pkts", "wc", r);
+        qPos(g, 82 + k * 19 + s * 7, 41);
+        st.inCells.push(g);
+        k++;
+      });
+    });
+    st.winCells = AP_WIN.map(function (r, i) {
+      var g = mkEl("ap-pkts", "wc", r);
+      qPos(g, 349 + i * 18, 362);
+      return g;
+    });
+  }
+  function apBounds(c) {
+    var b = c.p.state.b;
+    for (var i = 0; i < 4; i++) c.text("ap-b" + i, "bound " + b[i]);
+  }
+  // the rank that the last arrival put into the window, drawn now
+  function apFlush(c) {
+    var st = c.p.state, p = st.pend;
+    if (!p) return;
+    st.winCells[p.k].querySelector("text").textContent = String(p.r);
+    st.pend = null;
+  }
+  // one packet of rank r arrives at the three ports
+  function apArrive(c, r, ms) {
+    var st = c.p.state, moves = [];
+    st.inCells[st.nIn++].classList.add("used");
+    // the PIFO
+    var e1 = mkEl("ap-pkts", "qp rk", r);
+    e1._rank = r;
+    moves.push(lnEnter(c, st.pf, e1, 312, ms));
+    // SP-PIFO: push-up from the lowest priority, or push-down
+    var q = -1, i;
+    for (i = 3; i >= 0; i--) { if (r >= st.b[i]) { q = i; break; } }
+    if (q >= 0) {
+      c.text("ap-sx", "rank " + r + " ≥ bound " + st.b[q] + " of prio " + (7 - q) + ":");
+      c.text("ap-sx2", "push-up, its bound becomes " + r);
+      st.b[q] = r;
+    } else {
+      var cost = st.b[0] - r;
+      c.text("ap-sx", "rank " + r + " is below every bound:");
+      c.text("ap-sx2", "push-down: prio 7, all bounds − " + cost);
+      st.b = st.b.map(function (x, k) { return k ? x - cost : r; });
+      q = 0;
+      st.pd++;
+      c.text("ap-pd", "push-downs " + st.pd);
+      c.add("ap-pd", "changed");
+    }
+    apBounds(c);
+    for (i = 0; i < 4; i++) c.rm("ap-b" + i, "changed");
+    c.add("ap-b" + q, "changed");
+    var e2 = mkEl("ap-pkts", "qp rk", r);
+    e2._rank = r;
+    moves.push(lnEnter(c, st.sp[q], e2, 352, ms));
+    // AIFO: the quantile among the last 16 ranks as they are before this one;
+    // the oldest (amber) is the one it replaces, drawn at the next arrival
+    apFlush(c);
+    var smaller = 0;
+    st.win.forEach(function (w, k) {
+      st.winCells[k].classList.toggle("lo", w < r);
+      st.winCells[k].classList.remove("at");
+      if (w < r) smaller++;
+    });
+    st.winCells[st.next].classList.add("at");
+    st.pend = { k: st.next, r: r };
+    st.win[st.next] = r;
+    st.next = (st.next + 1) % 16;
+    c.text("ap-wl", "the last 16 ranks before rank " + r + "; it replaces the amber one");
+    var drop = st.c > AP_C / 8 && (st.c >= AP_C || smaller * 7 * AP_C > 128 * (AP_C - st.c));
+    c.text("ap-ax", "rank " + r + ": " + smaller + " of 16 below, q = " + (smaller / 16).toFixed(2));
+    c.text("ap-ax2", st.c <= AP_C / 8 ? "c = " + st.c + " ≤ C/8: admitted" :
+      "c = " + st.c + ": limit (8 − " + st.c + ")/7 = " + ((AP_C - st.c) / 7).toFixed(2) + (drop ? ", dropped" : ", admitted"));
+    var e3 = mkEl("ap-pkts", "qp rk", r);
+    e3._rank = r;
+    if (drop) {
+      st.drops.push(r);
+      c.text("ap-drop", "dropped: " + st.drops.join(" "));
+      c.add("ap-drop", "changed");
+      qPos(e3, 352, 395);
+      e3.classList.add("drop");
+      moves.push(c.tween(ms, function (u) { qPos(e3, 352, 395 + 22 * u); e3.style.opacity = String(1 - u); })
+        .then(function () { e3.remove(); }));
+    } else {
+      moves.push(lnEnter(c, st.ai, e3, 352, ms));
+    }
+    return Promise.all(moves);
+  }
+  // each port sends one packet
+  function apServe(c, ms) {
+    var st = c.p.state, moves = [], on = [];
+    var a = st.pf.q.shift();
+    if (a) {
+      on.push("ap-p1");
+      moves.push(lnSlide(c, st.pf, 300), rbPush(c, st.R[0], a, [[a._x, 95], [686, 95]], ms));
+    }
+    for (var k = 0; k < 4 && !st.sp[k].q.length; k++) { /* the highest priority with a packet */ }
+    if (k < 4) {
+      var b = st.sp[k].q.shift(), y = AP_SPY[k];
+      var before = st.sp.some(function (L) { return L.q.some(function (el) { return el._rank < b._rank; }); });
+      if (before) {
+        b.classList.add("inv");
+        st.inv++;
+        c.text("ap-inv", "out of order " + st.inv);
+        c.add("ap-inv", "changed");
+      }
+      on.push("ap-p2");
+      moves.push(lnSlide(c, st.sp[k], 300), rbPush(c, st.R[1], b, [[b._x, y], [646, y], [646, 230], [686, 230]], ms));
+    }
+    var d = st.ai.q.shift();
+    if (d) {
+      st.c = st.ai.q.length;                                  // AifoEgress: the queue's length as it leaves
+      c.text("ap-c", "c = " + st.c + " after the last departure");
+      on.push("ap-p3");
+      moves.push(lnSlide(c, st.ai, 300), rbPush(c, st.R[2], d, [[d._x, 395], [686, 395]], ms));
+    }
+    on.forEach(function (id) { c.add(id); });                  // only the ports that send
+    return Promise.all(moves).then(function () {
+      on.forEach(function (id) { c.rm(id); });
+    });
+  }
+  async function apSlot(c, s, ms) {
+    var st = c.p.state;
+    for (var i = 0; i < AP_IN[s].length; i++) await apArrive(c, AP_IN[s][i], ms);
+    if (s >= 1) await apServe(c, ms);
+    st.slot = s + 1;
+  }
+  function apEmpty(st) {
+    return !st.pf.q.length && !st.ai.q.length && st.sp.every(function (L) { return !L.q.length; });
+  }
+
+  var chapterApprox = {
+    reset: function (c) {
+      var st = c.p.state;
+      $("ap-pkts").textContent = "";
+      st.pf = Lane(622, 95, 22, 14);
+      st.sp = AP_SPY.map(function (y) { return Lane(622, y, 22, 12, true); });
+      st.ai = Lane(622, 395, 22, 12, true);
+      st.R = [Ribbon(936, 95, 17, 13), Ribbon(936, 230, 17, 13), Ribbon(936, 395, 17, 13)];
+      st.b = [1, 3, 5, 7];
+      st.win = AP_WIN.slice(); st.next = 0; st.c = 0; st.pend = null;
+      st.pd = 0; st.inv = 0; st.drops = []; st.nIn = 0; st.slot = 0;
+      apCells(st);
+    },
+    steps: [
+      { // 01 three ports, the same ranks
+        run: async function (c) {
+          var order = [["ap-pf"], ["ap-sp"], ["ap-ai"]];
+          for (var k = 0; k < order.length; k++) {
+            lit(c, order[k]);
+            await c.wait(650);
+          }
+          lit(c, []);
+          await c.wait(900);
+        }
+      },
+      { // 02 SP-PIFO pushes up; the ports start to send
+        run: async function (c) {
+          lit(c, ["ap-sp"]);
+          for (var s = 0; s < 3; s++) await apSlot(c, s, 620);
+          await c.wait(1400);
+        }
+      },
+      { // 03 rank 0 is below every bound: push-down; AIFO drops rank 7
+        run: async function (c) {
+          lit(c, ["ap-sp"]);
+          await apSlot(c, 3, 760);
+          await c.wait(1800);
+        }
+      },
+      { // 04 AIFO: admission by rank
+        run: async function (c) {
+          lit(c, ["ap-ai"]);
+          for (var s = 4; s < AP_IN.length; s++) await apSlot(c, s, 660);
+          await c.wait(1400);
+        }
+      },
+      { // 05 the rest leaves: in order, out of order, or first come first served
+        run: async function (c) {
+          var st = c.p.state;
+          c.text("ap-sx", "");
+          c.text("ap-sx2", "");
+          c.text("ap-ax", "");
+          c.text("ap-ax2", "");
+          apFlush(c);                                           // the window after the last arrival
+          st.winCells.forEach(function (g) { g.classList.remove("lo", "at"); });
+          c.text("ap-wl", "the last 16 ranks, after the last arrival");
+          while (!apEmpty(st)) await apServe(c, 560);
+          c.text("ap-o1", "always the smallest rank waiting");
+          c.text("ap-o2", st.inv + " sent before a smaller rank (amber)");
+          c.text("ap-o3", "first come, first served; " + st.drops.length + " dropped");
+          c.add("ap-o2", "changed");
+          await c.wait(2200);
+        }
+      }
+    ]
+  };
+  chapterApprox.steps.forEach(function (s) { s.after = s.run; });
 
   // ======================================================================
   // Chapter 4: custom headers
@@ -2004,12 +2732,13 @@
   }
 
   // ---------- wire up ----------
-  var defs = { "switch": chapterSwitch, pipeline: chapterPipeline, queues: chapterQueues, pifo: chapterPifo, tree: chapterTree, headers: chapterHeaders };
+  var defs = { "switch": chapterSwitch, pipeline: chapterPipeline, queues: chapterQueues, pifo: chapterPifo, tree: chapterTree,
+    hpfq: chapterHpfq, shaping: chapterShaping, approx: chapterApprox, headers: chapterHeaders };
   Array.prototype.forEach.call(document.querySelectorAll("[data-player]"), function (root) {
     var def = defs[root.getAttribute("data-player")];
     if (!def) return;
     if (root.getAttribute("data-player") === "headers") root.setAttribute("data-mode", "before");
-    var player = new Player(root, def);
+    var player = root._player = new Player(root, def);
     Array.prototype.forEach.call(root.querySelectorAll(".mode-toggle [data-mode]"), function (btn, _, all) {
       btn.addEventListener("click", function () {
         root.setAttribute("data-mode", btn.getAttribute("data-mode"));
@@ -2018,6 +2747,64 @@
       });
     });
   });
+
+  // ---------- chapter 4, beyond one PIFO: one tab per walkthrough ----------
+  // A hidden player stops; shown again, it plays from its step. A link to a
+  // panel (#ch4-hpfq) opens its tab.
+  var tabBox = document.querySelector(".sched-tabs");
+  if (tabBox) {
+    var tabs = Array.prototype.slice.call(tabBox.querySelectorAll('[role="tab"]'));
+    // the panels are tab panels only with the script; without it they follow each other
+    tabs.forEach(function (t) {
+      var panel = $(t.getAttribute("aria-controls"));
+      if (!panel) return;
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", t.id);
+      panel.tabIndex = 0;
+    });
+    var selectTab = function (tab) {
+      tabs.forEach(function (t) {
+        var on = t === tab, panel = $(t.getAttribute("aria-controls"));
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.tabIndex = on ? 0 : -1;
+        if (!panel) return;
+        var pl = panel.querySelector("[data-player]"), player = pl && pl._player, was = panel.hidden;
+        if (!on && !was && player) player.suspend();
+        panel.hidden = !on;
+        if (on && was && player) player.resume();
+      });
+    };
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener("click", function () {
+        selectTab(tab);
+        if (window.history && history.replaceState) history.replaceState(null, "", "#" + tab.getAttribute("aria-controls"));
+      });
+      tab.addEventListener("keydown", function (e) {
+        var j = null;
+        if (e.key === "ArrowRight") j = (i + 1) % tabs.length;
+        if (e.key === "ArrowLeft") j = (i - 1 + tabs.length) % tabs.length;
+        if (e.key === "Home") j = 0;
+        if (e.key === "End") j = tabs.length - 1;
+        if (j !== null) { e.preventDefault(); tabs[j].focus(); tabs[j].click(); }
+      });
+    });
+    var tabFromHash = function () {
+      var id = location.hash.slice(1);
+      for (var k = 0; k < tabs.length; k++) {
+        if (tabs[k].getAttribute("aria-controls") === id) {
+          selectTab(tabs[k]);
+          var f = document.activeElement;                      // focus in a panel just hidden: to the tab
+          if (f && f.closest && f.closest(".sched-panel[hidden]")) tabs[k].focus();
+          tabBox.scrollIntoView({ block: "start" });
+          return true;
+        }
+      }
+      return false;
+    };
+    if (!tabFromHash()) selectTab(tabs[0]);
+    window.addEventListener("hashchange", tabFromHash);
+  }
+
   var sandbox = document.getElementById("qsim");
   if (sandbox) initSandbox(sandbox);
 })();
