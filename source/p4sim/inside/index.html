@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inside the switch · P4sim</title>
-  <meta name="description" content="Animated walkthroughs of a P4sim switch: how a BMv2 P4 switch sits in ns-3, how a packet moves through the pipeline, how the priority queues, a PIFO, a tree of PIFOs, SP-PIFO or AIFO decide which packet leaves next, and how custom headers travel.">
+  <meta name="description" content="Animated walkthroughs of a P4sim switch: how a BMv2 P4 switch sits in ns-3, how a packet moves through the pipeline, how priority queues, a PIFO or a tree of PIFOs pick the packet that leaves next, how SP-PIFO and AIFO approximate a PIFO, and how custom headers travel.">
   <meta name="author" content="Mingyu Ma">
   <link rel="canonical" href="https://mingyumaz.github.io/p4sim/inside/">
   <meta property="og:type" content="website">
@@ -20,8 +20,8 @@
       if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="../assets/style.css?v=20261217b">
-  <link rel="stylesheet" href="../assets/inside.css?v=20261217b">
+  <link rel="stylesheet" href="../assets/style.css?v=20261217c">
+  <link rel="stylesheet" href="../assets/inside.css?v=20261217c">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -751,8 +751,8 @@
          sh- shaping, ap- SP-PIFO and AIFO -->
     <div class="sub-chapter" id="ch4-more">
       <p class="eyebrow">Beyond one PIFO</p>
-      <h3>Trees, shaping, and PIFOs on priority queues</h3>
-      <p class="section-lead">One PIFO orders all packets of a port by one rank. <code>ns3::P4PifoTreeScheduler</code> gives each port a tree of PIFOs instead, to share the port between classes and each class between its flows, and token buckets that shape a class (<a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/switch.md#pifo-trees-hierarchical-scheduling">PIFO trees</a>). SP-PIFO and AIFO serve the same ranks on a switch without PIFOs (<a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/switch.md#pifos-programmable-scheduling">PIFOs</a>). One walkthrough per tab.</p>
+      <h3>Trees, shaping, and PIFO approximations</h3>
+      <p class="section-lead">One PIFO orders all packets of a port by one rank. <code>ns3::P4PifoTreeScheduler</code> gives each port a tree of PIFOs instead, to share the port between classes and each class between its flows, and token buckets that shape a class (<a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/switch.md#pifo-trees-hierarchical-scheduling">PIFO trees</a>). SP-PIFO and AIFO use the same ranks on a switch without PIFOs: SP-PIFO picks one of its priority queues, and AIFO decides whether a packet enters its one FIFO (<a href="https://github.com/RoboNets-Dresden/p4sim/blob/main/doc/switch.md#pifos-programmable-scheduling">PIFOs</a>). One walkthrough per tab.</p>
       <div class="sched-tabs" role="tablist" aria-label="Walkthroughs beyond one PIFO">
         <button type="button" role="tab" id="ch4-tab-tree" aria-controls="ch4-tree" aria-selected="true"><span class="n">A</span>Trees of PIFOs</button>
         <button type="button" role="tab" id="ch4-tab-hpfq" aria-controls="ch4-hpfq" aria-selected="false" tabindex="-1"><span class="n">B</span>Tree vs one PIFO</button>
@@ -761,14 +761,14 @@
       </div>
 
       <!-- A. a tree of PIFOs: prefix tr- -->
-      <div class="sched-panel" id="ch4-tree" role="tabpanel" aria-labelledby="ch4-tab-tree">
+      <div class="sched-panel" id="ch4-tree">
       <h4 class="sched-title">A · Trees of PIFOs</h4>
       <div class="player" data-player="tree">
         <div class="player-stage">
           <div class="stage wide">
             <svg viewBox="0 0 960 470" role="img" aria-labelledby="tr-title tr-desc">
               <title id="tr-title">A tree of PIFOs: Tree=root(a(a1,a2),b)</title>
-              <desc id="tr-desc">Three UDP flows: A1 and A2 of class a, B1 of class b. The ingress writes each packet's leaf and a rank per level, the ranks of hierarchical fair queueing. The packet enters its leaf, a1, a2 or b, and each node above it gets a reference to its child: node a to a1 or a2, the root to a or b. When port 1 can send, the root gives out its smallest reference, the node it names gives out its smallest, down to a leaf, whose packet leaves. Host 3 shows the packets in the order they arrive: the classes take turns, and so do the flows of class a.</desc>
+              <desc id="tr-desc">Three UDP flows: A1 and A2 of class a, B1 of class b. The ingress writes each packet's leaf and a rank per level, the ranks of hierarchical fair queueing. The packet enters its leaf, a1, a2 or b, and each node above it gets a reference to its child: node a to a1 or a2, the root to a or b. When port 3 can send, the root gives out its smallest reference, the node it names gives out its smallest, down to a leaf, whose packet leaves. Host 3 shows the packets in the order they arrive: the classes take turns, and so do the flows of class a.</desc>
 
               <!-- legend -->
               <text class="t-tag" x="12" y="28">QUEUESCHEDULER = ns3::P4PifoTreeScheduler</text>
@@ -828,13 +828,13 @@
               <text class="t-tag t-teal" x="24" y="428">BEFORE THE EGRESS · DEQUEUERANKFIELDS</text>
               <text id="tr-m3" class="t-sub" x="24" y="447">deq_rank0 = –  deq_rank1 = –</text>
 
-              <!-- the root and port 1 -->
+              <!-- the root and port 3 -->
               <rect id="tr-root" class="box" x="460" y="78" width="280" height="64" rx="10"/>
               <text class="t-label t-small" x="472" y="97">root</text>
               <text class="t-sub t-tiny" x="506" y="97">orders the classes by rank0</text>
               <rect class="lane" x="472" y="112" width="256" height="20" rx="4"/>
               <rect id="tr-port" class="box port" x="770" y="78" width="178" height="64" rx="10"/>
-              <text class="t-label t-small" x="859" y="100" text-anchor="middle">Port 1</text>
+              <text class="t-label t-small" x="859" y="100" text-anchor="middle">Port 3</text>
               <text class="t-sub t-tiny" x="859" y="117" text-anchor="middle">asks the root for its</text>
               <text class="t-sub t-tiny" x="859" y="130" text-anchor="middle">next packet when free</text>
 
@@ -891,33 +891,33 @@
           </li>
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">04</span>Dequeue from the root down</button>
-            <p>When port 1 can send, the root gives out its smallest reference, <code>a</code> with rank 0. Node <code>a</code> then gives out its smallest, <code>a1</code> with rank 0, and leaf <code>a1</code> its head, the packet that leaves. Every node on the path gives out one element. Before the egress the switch writes the rank that each level gave out into the fields of <code>DequeueRankFields</code>.</p>
+            <p>When port 3 can send, the root gives out its smallest reference, <code>a</code> with rank 0. Node <code>a</code> then gives out its smallest, <code>a1</code> with rank 0, and leaf <code>a1</code> its head, the packet that leaves. Every node on the path gives out one element. Before the egress the switch writes the rank that each level gave out into the fields of <code>DequeueRankFields</code>.</p>
           </li>
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">05</span>A reference names a child, not a packet</button>
-            <p>The root gives out <code>b</code>, <code>a</code>, <code>b</code>. Its reference <code>a</code> with rank 1 came with A1's second packet, but in class <code>a</code> the smallest reference is now <code>a2</code> with rank 0, so A2's packet leaves, although its own <code>rank0</code> was 3. The rank that a level gives out can belong to another packet, so <code>hpfq.p4</code> moves the virtual times of the root and of the class with <code>deq_rank0</code> and <code>deq_rank1</code>, not with the packet's own ranks. A level below the packet's leaf gets 0.</p>
+            <p>The root gives out <code>b</code>, <code>a</code>, <code>b</code>. Its reference <code>a</code> with rank 1 came with A1's second packet, but in class <code>a</code> the smallest reference is now <code>a2</code> with rank 0, so A2's packet leaves, although its own <code>rank0</code> was 3. The rank that a level gives out can belong to another packet, so <code>hpfq.p4</code> moves the virtual times of the root and of the class with <code>deq_rank0</code> and <code>deq_rank1</code>, not with the packet's own ranks. A field of <code>DequeueRankFields</code> for a level below the packet's leaf gets 0.</p>
           </li>
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">06</span>Classes take turns, and so do their flows</button>
-            <p>A2 and B1 send more. The root serves <code>a</code> and <code>b</code> in turn, and class <code>a</code> serves A1 and A2 in turn: each class gets half the port, A1 and A2 a quarter each. When A1 stops, A2 gets all of class <code>a</code>'s turns, so A1's part stays in its class. One PIFO with fair queueing and weights 1:1:2 also gives 25:25:50&#8239;% while all three send, but without A1 it shares the port 1:2, and B1 takes most of A1's part. <code>p4-pifo-hpfq</code> runs both side by side.</p>
-            <p>A tree holds <code>QueueBufferSize</code> packets for the whole port and drops the arriving packet when it is full. <code>NodeLimits</code> caps the packets of a node, and a token bucket per node (<code>NodeRates</code>, or <code>set_node_rate</code> in the flow table since 2.4) shapes a class without P4 code, as in <code>p4-pifo-shaping</code> (tab C).</p>
+            <p>A2 and B1 send more. The root serves <code>a</code> and <code>b</code> in turn, and class <code>a</code> serves A1 and A2 in turn: over full rounds, while all three have packets waiting, each class gets half the port, A1 and A2 a quarter each. When A1 stops, A2 gets all of class <code>a</code>'s turns, so A1's part stays in its class. One PIFO with fair queueing and weights 1:1:2 also gives 25:25:50&#8239;% while all three send, but without A1 it shares the port 1:2, and B1 takes most of A1's part. <code>p4-pifo-hpfq</code> runs both side by side.</p>
+            <p>A tree holds <code>QueueBufferSize</code> packets for the whole port and drops the arriving packet when it is full. <code>NodeLimits</code> caps the packets of a node, and a token bucket per node (<code>NodeRates</code>, or <code>set_node_rate</code> in a flow table file since 2.4) shapes a class without P4 code, as in <code>p4-pifo-shaping</code> (tab C).</p>
           </li>
         </ol>
       </div>
       </div>
 
       <!-- B. a tree vs one PIFO (p4-pifo-hpfq): prefix hv- -->
-      <div class="sched-panel" id="ch4-hpfq" role="tabpanel" aria-labelledby="ch4-tab-hpfq">
+      <div class="sched-panel" id="ch4-hpfq">
       <h4 class="sched-title">B · Tree vs one PIFO</h4>
       <div class="player" data-player="hpfq">
         <div class="player-stage">
           <div class="stage wide">
             <svg viewBox="0 0 960 450" role="img" aria-labelledby="hv-title hv-desc">
-              <title id="hv-title">One PIFO with weights and a tree of PIFOs, with the same packets</title>
-              <desc id="hv-desc">Three UDP flows, A1 and A2 of class A and B1 of class B, each send more than their share into a 100 Mbps port. Above, one PIFO with the ranks of fair queueing and the weights 1:1:2; below, the tree root(a(a1,a2),b) with the ranks of hierarchical fair queueing. While all three send, both give 25, 25 and 50 percent. When A1 stops, the one PIFO shares the port 1:2 between A2 and B1, the tree 1:1.</desc>
+              <title id="hv-title">One PIFO with weights and a tree of PIFOs, with the same flows</title>
+              <desc id="hv-desc">Three UDP flows, A1 and A2 of class A and B1 of class B, each send more than their share into the 100 Mbps port 3. Above, one PIFO with the ranks of fair queueing and the weights 1:1:2; below, the tree root(a(a1,a2),b) with the ranks of hierarchical fair queueing. While all three send, both give 25, 25 and 50 percent. When A1 stops, the one PIFO shares the port 1:2 between A2 and B1, the tree 1:1.</desc>
 
               <!-- legend -->
-              <text class="t-tag" x="12" y="26">SAME PACKETS, TWO SWITCHES · PORT 1: 100 Mbps</text>
+              <text class="t-tag" x="12" y="26">SAME FLOWS, TWO SWITCHES · PORT 3: 100 Mbps</text>
               <g class="qp f1" transform="translate(556 22)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
               <text class="t-chip" x="570" y="26">A1 120 Mbps</text>
               <g class="qp f2" transform="translate(676 22)"><rect x="-8.5" y="-6" width="17" height="12" rx="3"/></g>
@@ -929,14 +929,14 @@
               <rect id="hv-flat" class="box" x="12" y="40" width="600" height="170" rx="12"/>
               <text class="t-label t-small" x="24" y="60">One PIFO</text>
               <text class="t-sub t-tiny" x="92" y="60">ns3::P4PifoScheduler · stfq.p4 · weights 1:1:2</text>
-              <text class="t-sub t-tiny" x="24" y="80">rank = max(V, finish), finish = rank + cost: A1 and A2 cost 2, B1 costs 1</text>
+              <text class="t-sub t-tiny" x="24" y="80">rank = max(V, finish), finish = rank + cost, in frame lengths: A1 and A2 2, B1 1</text>
               <text id="hv-ff" class="t-row" x="24" y="100">finish: A1 0 · A2 0 · B1 0 · V = 0</text>
               <text id="hv-note" class="t-sub t-amber fx" x="24" y="122">note</text>
-              <text class="t-sub t-tiny" x="24" y="142">port 1's PIFO: the smallest rank at the head (right)</text>
+              <text class="t-sub t-tiny" x="24" y="142">port 3's PIFO: the smallest rank at the head (right)</text>
               <rect class="lane" x="24" y="150" width="576" height="24" rx="4"/>
               <path class="wire" d="M600 162 H630 M686 162 H712"/>
               <rect id="hv-p1" class="box port" x="630" y="140" width="56" height="44" rx="8"/>
-              <text class="t-port" x="658" y="166" text-anchor="middle">Port 1</text>
+              <text class="t-port" x="658" y="166" text-anchor="middle">Port 3</text>
 
               <!-- a tree of PIFOs with the ranks of hierarchical fair queueing (hpfq.p4) -->
               <rect id="hv-tree" class="box" x="12" y="222" width="600" height="222" rx="12"/>
@@ -954,10 +954,10 @@
               <rect class="lane" x="248" y="372" width="170" height="22" rx="4"/>
               <text class="t-lane" x="434" y="367">b · leaf 2</text>
               <rect class="lane" x="430" y="372" width="170" height="22" rx="4"/>
-              <text class="t-sub t-tiny" x="24" y="436">root and a hold references (dashed), the leaves hold the packets</text>
+              <text class="t-sub t-tiny" x="24" y="436">root and a hold references (dashed) · finish = rank + 1, in two frame lengths</text>
               <path class="wire" d="M234 383 H241 V418 H618 V398 H630 M418 383 H424 V418 M600 383 H606 V418 M686 398 H712"/>
               <rect id="hv-p2" class="box port" x="630" y="376" width="56" height="44" rx="8"/>
-              <text class="t-port" x="658" y="402" text-anchor="middle">Port 1</text>
+              <text class="t-port" x="658" y="402" text-anchor="middle">Port 3</text>
 
               <!-- Host 3 of each network: the shares, and the packets as they arrive -->
               <rect id="hv-o1" class="box" x="700" y="40" width="248" height="170" rx="12"/>
@@ -1006,8 +1006,8 @@
 
         <ol class="steps">
           <li class="step-item">
-            <button type="button" class="step-title"><span class="n">01</span>Same packets, two switches</button>
-            <p><code>p4-pifo-hpfq</code> builds its network twice in one simulation and sends the same packets into both: hosts 0 to 2 send the UDP flows A1 at 120&#8239;Mbps, A2 at 60&#8239;Mbps and B1 at 80&#8239;Mbps to host 3 through a 100&#8239;Mbps port, each more than its share. One switch has a PIFO per port and the ranks of start-time fair queueing with the weights 1:1:2 (<code>stfq.p4</code>, chapter 4): a packet of A1 or A2 advances its flow's finish time by 2, one of B1 by 1. The other has the tree <code>root(a(a1,a2),b)</code> and the ranks of <code>hpfq.p4</code> (tab A). Every flow keeps packets waiting; the picture shows a few of each.</p>
+            <button type="button" class="step-title"><span class="n">01</span>Same flows, two switches</button>
+            <p><code>p4-pifo-hpfq</code> builds its network twice in one simulation and feeds both the same traffic: hosts 0 to 2 send the UDP flows A1 at 120&#8239;Mbps, A2 at 60&#8239;Mbps and B1 at 80&#8239;Mbps on average to host 3, through the 100&#8239;Mbps port 3, each more than its share. One switch has a PIFO per port and the ranks of start-time fair queueing with the weights 1:1:2 (<code>stfq.p4</code>, chapter 4); the other has the tree <code>root(a(a1,a2),b)</code> and the ranks of <code>hpfq.p4</code> (tab A). Here every flow keeps packets waiting in both switches: when a packet of a flow leaves a switch, the flow's next packet arrives there, so the two switches see the same flows, not the same packets. All frames have the same length, and the ranks count in it: <code>stfq.p4</code> adds length × cost to a flow's finish time, with the costs 2, 2 and 1, so a packet of A1 or A2 adds 2 here and one of B1 adds 1; <code>hpfq.p4</code> has the cost 2 at both levels, so in the tree a packet adds 1, in units of two lengths.</p>
           </li>
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">02</span>While all three send: 25, 25 and 50&#8239;%</button>
@@ -1019,21 +1019,21 @@
           </li>
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">04</span>Classes isolated from each other</button>
-            <p>That is what the hierarchy is for: what happens inside one class does not change what the other gets. <code>p4-pifo-hpfq</code> measures 33.3 and 66.7&#8239;% without A1 for the one PIFO, and 50.0 and 50.0&#8239;% for the tree. Weights on one PIFO fit one set of active flows; a tree keeps the classes' shares for any. As in <code>stfq.p4</code>, each flow may run at most <code>MAX_AHEAD</code> ahead of its class's virtual time, which also keeps the class within reach at the root.</p>
+            <p>That is what the hierarchy is for: while both classes have packets waiting, what happens inside one class does not change what the other gets. <code>p4-pifo-hpfq</code> measures 33.3 and 66.7&#8239;% without A1 for the one PIFO, and 50.0 and 50.0&#8239;% for the tree. Weights on one PIFO fit one set of active flows; a tree keeps each class's share whichever of its flows send, and a class with nothing to send leaves its share to the other. <code>stfq.p4</code> drops a packet whose start time is more than <code>MAX_AHEAD</code> (30000 bytes × cost) ahead of the port's virtual time, <code>hpfq.p4</code> one that far ahead of its class's virtual time; this animation leaves those drops out.</p>
           </li>
         </ol>
       </div>
       </div>
 
       <!-- C. shaping with a token bucket (p4-pifo-shaping): prefix sh- -->
-      <div class="sched-panel" id="ch4-shaping" role="tabpanel" aria-labelledby="ch4-tab-shaping">
+      <div class="sched-panel" id="ch4-shaping">
       <h4 class="sched-title">C · Shaping</h4>
       <div class="player" data-player="shaping">
         <div class="player-stage">
           <div class="stage wide">
             <svg viewBox="0 0 960 440" role="img" aria-labelledby="sh-title sh-desc">
               <title id="sh-title">Strict priority with a rate limit: a token bucket in a tree of PIFOs</title>
-              <desc id="sh-desc">Two UDP flows of 80 Mbps, A1 of class A and B1 of class B, into a 100 Mbps port. The tree root(a,b) gives class A priority at the root. Without a limit, A takes what it sends and B the rest. With a token bucket of 30 Mbps on node a, a reference to a enters the root only once the bucket holds the bytes of its packet: A gets 30 percent and B the rest. When B stops, A still gets 30 percent and the port idles.</desc>
+              <desc id="sh-desc">Two UDP flows of 80 Mbps of payload, A1 of class A and B1 of class B, into the 100 Mbps port 2. The tree root(a,b) gives class A priority at the root. Without a limit, A takes what it sends and B the rest. With a token bucket of 30 Mbps on node a, a reference to a enters the root only once the bucket holds the bytes of its packet: A gets 30 percent and B the rest. When B stops, A still gets 30 percent and the port idles the rest of the time.</desc>
 
               <text class="t-tag" x="12" y="26">QUEUESCHEDULER = ns3::P4PifoTreeScheduler</text>
               <text id="sh-attr" class="t-sub" x="12" y="46">Tree=root(a,b)|NodeLimits=a:32,b:32</text>
@@ -1089,13 +1089,13 @@
               <text class="t-sub t-tiny" x="614" y="172" text-anchor="middle">bucket of a</text>
               <text id="sh-tk" class="t-sub t-tiny" x="614" y="186" text-anchor="middle">no limit</text>
 
-              <!-- the root and port 1 -->
+              <!-- the root and port 2 -->
               <rect id="sh-root" class="box" x="652" y="196" width="296" height="64" rx="10"/>
               <text class="t-label t-small" x="664" y="215">root</text>
               <text class="t-sub t-tiny" x="698" y="215">orders the classes by rank0</text>
               <rect class="lane" x="664" y="226" width="272" height="22" rx="4"/>
               <rect id="sh-port" class="box port" x="652" y="366" width="76" height="52" rx="8"/>
-              <text class="t-port" x="690" y="389" text-anchor="middle">Port 1</text>
+              <text class="t-port" x="690" y="389" text-anchor="middle">Port 2</text>
               <text class="t-sub t-tiny" x="690" y="404" text-anchor="middle">100 Mbps</text>
 
               <!-- Host 2: the shares, and the packets as they arrive -->
@@ -1128,38 +1128,38 @@
         <ol class="steps">
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">01</span>Priority at the root</button>
-            <p><code>p4-pifo-shaping</code> gives each port the tree <code>root(a,b)</code>: leaf <code>a</code> holds the packets of class A, leaf <code>b</code> those of class B. Its P4 program only classifies: <code>rank0</code>, at the root, is the class's priority, 0 for A and 1 for B, and <code>rank1</code> is 0, so each leaf is first come, first served. Hosts 0 and 1 each send 80&#8239;Mbps into a 100&#8239;Mbps port. A has priority and takes what it sends, B gets the rest: <code>p4-pifo-shaping</code> measures 83.0 and 17.0&#8239;Mbps.</p>
+            <p><code>p4-pifo-shaping</code> gives each port the tree <code>root(a,b)</code>: leaf <code>a</code> holds the packets of class A, leaf <code>b</code> those of class B. Its P4 program only classifies: <code>rank0</code>, at the root, is the class's priority, 0 for A and 1 for B, and <code>rank1</code> is 0, so each leaf is first come, first served. Hosts 0 and 1 each send 80&#8239;Mbps of UDP payload on average into the 100&#8239;Mbps port 2. A has priority and takes what it sends, B gets the rest: with 1042-byte frames and Poisson arrivals, <code>p4-pifo-shaping</code> measures 83.0 and 17.0&#8239;Mbps of frames. The animation uses 1500-byte frames, and each host sends four in five frame times: 80 and 20&#8239;%.</p>
             <pre class="code"><code>p4.SetDeviceAttribute("QueueScheduler",
     StringValue("ns3::P4PifoTreeScheduler[Tree=root(a,b)|"
                 "NodeLimits=a:32,b:32]"));</code></pre>
           </li>
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">02</span>A token bucket on node a</button>
-            <p><code>NodeRates=a:30Mbps</code> gives node <code>a</code> a token bucket that fills at 30&#8239;Mbps. A reference to <code>a</code> enters the root only once the bucket holds the bytes of its packet: the root still serves <code>a</code> before <code>b</code>, but no faster than that. Here the bucket gains 450 bytes in the time the port sends a frame, and a packet takes 1500, so A gets 3 of 10 turns and B the rest; the example measures 30.0 and 70.0&#8239;Mbps. The P4 program has no rate-limiter code. A's packets pile up in leaf <code>a</code>; <code>NodeLimits=a:32</code> drops an arriving packet beyond 32, so that a class that waits cannot fill the buffer that both classes share.</p>
+            <p><code>NodeRates=a:30Mbps</code> gives node <code>a</code> a token bucket that fills at 30&#8239;Mbps. A reference to <code>a</code> enters the root only once the bucket holds the bytes of its packet: the root still serves <code>a</code> before <code>b</code>, but no faster than that. A new bucket starts full, with room for at least one packet, so A's first packet passes at once. Here the bucket gains 450 bytes in the time the port sends a frame, and a packet takes 1500, so A gets 3 of 10 turns and B the rest; the example measures 30.0 and 70.0&#8239;Mbps. The P4 program has no rate-limiter code. A's packets pile up in leaf <code>a</code>; <code>NodeLimits=a:32</code> drops an arriving packet beyond 32, so that a class that waits cannot fill the buffer that both classes share.</p>
           </li>
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">03</span>B stops: the port idles</button>
-            <p>When B1 stops, its waiting packets still leave; then A still gets 30&#8239;%, and the port idles the rest of the time (measured: 30.0&#8239;Mbps on the port). A shaper is not work-conserving: it holds packets back while the port is free. A weight, as in tab B, would give A the whole port. The shares count from B1's last packet on.</p>
+            <p>When B1 stops, its waiting packets still leave; then A still gets 30&#8239;%, and the port idles the rest of the time (measured: 30.0&#8239;Mbps on the port). A shaper is not work-conserving: it holds packets back while the port is free. Without the bucket, A could use the whole port while it has packets waiting, and then only what it sends. The shares count from the frame after B1's last packet.</p>
           </li>
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">04</span>A burst after an idle time</button>
-            <p><code>NodeRates=a:30Mbps:3000</code> gives the bucket a burst of 3000 bytes. Later, A1 has paused and its leaf is empty: the bucket fills up to the burst, so when A1 sends again, two packets pass back to back before the bucket spaces them at 30&#8239;Mbps again. In the ten frame times shown, A gets 4 (40&#8239;%), one more than 30&#8239;% would give: that is the burst. The rate holds over time; the burst only lets a short backlog pass at once, as with Linux <code>tbf</code>. In the flow table, <code>set_node_rate</code> changes a node's rate and burst during the run (since 2.4), and <code>ShapingFields</code> let the P4 program hold a packet back until a time it computes.</p>
+            <p><code>NodeRates=a:30Mbps:3000</code> gives the bucket a burst of 3000 bytes. Later, A1 has paused and its leaf is empty: the bucket fills up to the burst, so when A1 sends again, its first two packets pass as they arrive and leave in two frame times in a row, before the bucket spaces them at 30&#8239;Mbps again. In the ten frame times shown, A gets 4 (40&#8239;%), one more than 30&#8239;% would give: that is the burst, in this window only. The rate holds over time; the burst only lets a short backlog pass at once, as with Linux <code>tbf</code>. Here the bucket is checked once per frame time; P4sim lets a reference pass at any nanosecond. A flow table file with <code>set_node_rate</code>, loaded during the run, changes a node's rate and burst (since 2.4), and <code>ShapingFields</code> let the P4 program hold a packet in its leaf, or its reference at a level above, until a time it computes.</p>
           </li>
         </ol>
       </div>
       </div>
 
       <!-- D. SP-PIFO and AIFO next to a PIFO (examples/p4src/pifo_approx): prefix ap- -->
-      <div class="sched-panel" id="ch4-approx" role="tabpanel" aria-labelledby="ch4-tab-approx">
+      <div class="sched-panel" id="ch4-approx">
       <h4 class="sched-title">D · SP-PIFO and AIFO</h4>
       <div class="player" data-player="approx">
         <div class="player-stage">
           <div class="stage wide">
             <svg viewBox="0 0 960 470" role="img" aria-labelledby="ap-title ap-desc">
               <title id="ap-title">The same ranks on a PIFO, on SP-PIFO and on AIFO</title>
-              <desc id="ap-desc">The same packets with the same ranks arrive at three ports, faster than the ports send. The PIFO sends the smallest rank first. SP-PIFO puts each packet into one of the priority queues by a bound per queue that follows the ranks; a packet can leave before a smaller rank that waits. AIFO has one FIFO and drops, in the ingress, a packet whose rank is large among the last 16 while the queue fills.</desc>
+              <desc id="ap-desc">The same packets with the same ranks arrive at three ports, faster than the ports send. The PIFO sends the smallest waiting rank first. SP-PIFO puts each packet into one of the priority queues by a bound per queue that follows the ranks; a packet can leave before a smaller rank that waits. AIFO has one FIFO and drops, in the ingress, a packet whose rank is large among the last 16 while the queue fills.</desc>
 
-              <text class="t-tag" x="12" y="24">THE SAME RANKS, THREE PORTS · TWO PACKETS ARRIVE PER FRAME TIME</text>
+              <text class="t-tag" x="12" y="24">THE SAME 13 RANKS, THREE PORTS · TWO PER FRAME TIME, THEN ONE</text>
               <text class="t-sub t-tiny" x="12" y="45">next ranks</text>
 
               <!-- one PIFO -->
@@ -1196,11 +1196,11 @@
               <text class="t-label t-small" x="24" y="348">AIFO</text>
               <text class="t-sub t-tiny" x="24" y="366">aifo.p4: one FIFO, admission in the</text>
               <text class="t-sub t-tiny" x="24" y="380">ingress; capacity C = 8 here (128)</text>
-              <text class="t-sub t-tiny" x="24" y="400">enters if c ≤ C/8 or q ≤ (C − c)/(7C/8)</text>
-              <text id="ap-c" class="t-row" x="24" y="418">c = 0</text>
+              <text class="t-sub t-tiny" x="24" y="400">admitted if c &lt; C and (c ≤ C/8 or q ≤ (C − c)/(7C/8))</text>
+              <text id="ap-c" class="t-row" x="24" y="418">c = 0, the queue is empty</text>
               <text id="ap-ax" class="t-sub t-tiny t-amber" x="24" y="436"></text>
               <text id="ap-ax2" class="t-sub t-tiny t-amber" x="24" y="452"></text>
-              <text class="t-sub t-tiny" x="340" y="347">the last 16 ranks</text>
+              <text id="ap-wl" class="t-sub t-tiny" x="340" y="347">the last 16 ranks</text>
               <rect class="lane" x="340" y="384" width="296" height="22" rx="4"/>
               <text id="ap-drop" class="t-sub t-tiny t-red" x="340" y="430">dropped: –</text>
 
@@ -1218,7 +1218,7 @@
               <rect class="lane" x="720" y="84" width="228" height="22" rx="4"/>
               <rect class="lane" x="720" y="219" width="228" height="22" rx="4"/>
               <rect class="lane" x="720" y="384" width="228" height="22" rx="4"/>
-              <text id="ap-o1" class="t-sub t-tiny" x="720" y="124">in order</text>
+              <text id="ap-o1" class="t-sub t-tiny" x="720" y="124">the smallest waiting rank first</text>
               <text id="ap-o2" class="t-sub t-tiny" x="720" y="259">amber: before a smaller rank</text>
               <text id="ap-o3" class="t-sub t-tiny" x="720" y="424">first come, first served</text>
 
@@ -1233,23 +1233,23 @@
         <ol class="steps">
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">01</span>The same ranks, three ways</button>
-            <p>A P4 program can compute ranks on any switch, but only a PIFO serves them exactly. <code>p4-pifo-las</code> and <code>p4-pifo-edf</code> build their network four times with the same traffic: a FIFO, the PIFO, and two ways to serve the same ranks with the priority queues that a switch already has, SP-PIFO and AIFO (<code>examples/p4src/pifo_approx/</code>). Both are P4 controls that a program applies once it knows the rank and the egress port. Here two packets arrive in the time a port sends one, so the queues fill.</p>
+            <p>A PIFO always sends the smallest rank that waits. A switch without PIFOs has priority queues, or one FIFO. <code>p4-pifo-las</code> and <code>p4-pifo-edf</code> build their network four times with the same traffic: a FIFO, the PIFO, and two ways to use the same ranks on the queues that a switch already has (<code>examples/p4src/pifo_approx/</code>): SP-PIFO maps the ranks to the priority queues, and AIFO uses them to decide which packets enter one FIFO. Both are P4 controls that a program applies once it knows the rank and the egress port. Here the ports are busy at first; six pairs of packets and then one arrive, two in the time a port sends one, so the queues fill. From the second pair on, each port sends one packet per frame time.</p>
           </li>
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">02</span>SP-PIFO: a bound per queue</button>
-            <p>SP-PIFO (<code>sp_pifo.p4</code>) maps the ranks to the queues of <code>ns3::P4StrictPriorityScheduler</code>, the default, which sends priority 7 first. Each queue has a bound, the rank of the last packet it took; the bounds grow from priority 7 down, and here they start where earlier packets left them. A packet goes into the lowest priority whose bound is at most its rank, and that bound becomes its rank (push-up): rank 7 goes to priority 4, rank 1 to priority 7.</p>
+            <p>SP-PIFO (<code>sp_pifo.p4</code>) maps the ranks to the queues of <code>ns3::P4StrictPriorityScheduler</code>, the default, which sends priority 7 first. Each queue has a bound, a rank that moves with the ranks that arrive; the bounds never decrease from priority 7 down. Here they start at values we chose, as does the window of AIFO, each on its own. A packet goes into the lowest priority whose bound is at most its rank, and that bound becomes its rank (push-up): rank 7 goes to priority 4, rank 1 to priority 7.</p>
           </li>
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">03</span>Below every bound: push-down</button>
-            <p>Rank 0 is below every bound. SP-PIFO puts it into priority 7 and lowers all bounds by the difference, here 2, so that the queues follow ranks that fall (push-down). <code>sp_pifo.p4</code> counts push-downs in <code>sp_pifo_push_downs</code> as the sign of an inversion: a rank below every bound may find larger ranks ahead of it in priority 7. Here priority 7 is empty, so rank 0 leaves next, and nothing is out of order yet. In the AIFO row, rank 7 is dropped; step 4 says why.</p>
+            <p>Rank 0 is below every bound. SP-PIFO puts it into priority 7 and lowers all bounds by the difference, here 2, so that the queues follow ranks that fall (push-down). So a bound is not the rank of the last packet its queue took: priorities 6 to 4 now have the bounds 2, 5 and 6, and last took 4, 7 and 8. <code>sp_pifo.p4</code> counts these shifts in <code>sp_pifo_push_downs</code>. After one, a smaller rank may wait behind larger ranks in priority 7; here priority 7 is empty, so rank 0 leaves next, and nothing is out of order yet. In the AIFO row, rank 7 is dropped; step 4 says why.</p>
           </li>
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">04</span>AIFO: admission by rank</button>
-            <p>AIFO (<code>aifo.p4</code>) keeps one FIFO and decides at arrival. It remembers the ranks of the last 16 packets; q is the share of them below the new rank. c is the queue's length after the last departure, which the egress writes. While c is at most C/8, every packet enters, for bursts; above, a packet enters only if q ≤ (C − c) / (7C/8): the fuller the queue, the smaller the ranks it still takes. Here C is 8 to fit the picture; <code>aifo.p4</code> has 128. Rank 9 is above all 16: dropped.</p>
+            <p>AIFO (<code>aifo.p4</code>) keeps one FIFO and decides at arrival. It remembers the ranks of the last 16 packets that arrived, the dropped ones too; q is the share of them below the new rank. c is the queue's length after the last departure, which the egress writes. A packet is admitted if c &lt; C and either c is at most C/8, for bursts, or q ≤ (C − c) / (7C/8): the fuller the queue, the smaller the ranks it still takes. An admitted packet can still be dropped if the FIFO is full. Here C is 8 to fit the picture; <code>aifo.p4</code> has 128. The picture shows the window as the arriving packet saw it; the amber rank, the oldest, is the one it replaces. Rank 9 is above all 16: dropped.</p>
           </li>
           <li class="step-item">
             <button type="button" class="step-title"><span class="n">05</span>Out of order, or dropped</button>
-            <p>The PIFO always sends the smallest rank that waits. SP-PIFO sent two packets before a smaller rank that waited, both after a push-up: rank 9 raised the bound of priority 4 to 9, so rank 8 went into priority 5, ahead of the 7 in priority 4; rank 8 raised the bound of priority 5 to 8, so rank 6 went into priority 6, ahead of the 5 in priority 5. Close, but not exact. AIFO reorders nothing; it keeps the queue short by dropping the larger ranks, and the rest leave first come, first served. With LAS ranks (<code>p4-pifo-las</code>), SP-PIFO's short flows finish as fast as the PIFO's, 5.7&#8239;ms on average against 52.5&#8239;ms behind a FIFO; AIFO takes 21.9&#8239;ms, and it drops the long flows, whose own earlier packets have the smaller ranks, down to 51.9&#8239;Mbps against 85. With deadlines (<code>p4-pifo-edf</code>), SP-PIFO's bounds settle into strict priority, and the class with the loosest deadline misses 7.5&#8239;% of them, against 0.7&#8239;% with the PIFO.</p>
+            <p>The PIFO always sends the smallest rank that waits. SP-PIFO sent two packets before a smaller rank that waited, both after a push-up: rank 9 raised the bound of priority 4 to 9, so rank 8 went into priority 5, ahead of the 7 in priority 4; rank 8 raised the bound of priority 5 to 8, so rank 6 went into priority 6, ahead of the 5 in priority 5. Close, but not exact. AIFO reorders nothing; it keeps the queue short by dropping the larger ranks, and the rest leave first come, first served. These counts come from this short sequence with 4 queues and C = 8, not from the programs. In <code>p4-pifo-las</code>, with ns-3.39 and the default arguments, short flows finish in 5.7&#8239;ms on average with SP-PIFO and with the PIFO, 21.9&#8239;ms with AIFO and 52.5&#8239;ms with a FIFO. LAS ranks grow as a flow sends, so AIFO drops later packets of the long flows, whose goodput falls to 51.9&#8239;Mbps, against 85.2 with the PIFO. In <code>p4-pifo-edf</code>, SP-PIFO's bounds settle into one class per priority, and the class with the loosest deadline (4&#8239;ms) misses 7.5&#8239;% of its deadlines, against 0.7&#8239;% with the PIFO.</p>
           </li>
         </ol>
       </div>
@@ -1415,7 +1415,7 @@ device-&gt;<span class="tok-f">SetCustomHeader</span>(h);</code></pre>
   </div>
 </footer>
 
-<script src="../assets/main.js?v=20261217b" defer></script>
-<script src="../assets/inside.js?v=20261217b" defer></script>
+<script src="../assets/main.js?v=20261217c" defer></script>
+<script src="../assets/inside.js?v=20261217c" defer></script>
 </body>
 </html>
