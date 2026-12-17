@@ -13,6 +13,18 @@ The P4sim project site is a hand-written static sub-site of this personal site (
 
 ## Change log
 
+### 2026-12-17 · Inside the switch: four walkthroughs beyond one PIFO, in tabs
+
+Chapter 4's second sub-chapter, "Trees, shaping, and PIFOs on priority queues" (`#ch4-more`), holds four walkthroughs in tabs (`.sched-tabs`), one stage at a time instead of four stacked: A the trees of PIFOs (`#ch4-tree`, unchanged), and three new ones. Sources: `doc/switch.md` (PIFOs, PIFO trees), `doc/examples.md`, `examples/p4src/hpfq/`, `examples/p4src/stfq/`, `examples/p4src/shaping/` and `examples/p4src/pifo_approx/` on `main` at `e0343ed`.
+
+- **B · Tree vs one PIFO** (`#ch4-hpfq`, prefix `hv-`): `p4-pifo-hpfq`'s two switches side by side, one PIFO with the ranks of `stfq.p4` (weights 1:1:2, so A1 and A2 advance their finish time by 2 per packet and B1 by 1) and the tree `root(a(a1,a2),b)` with the ranks of `hpfq.p4`. Each flow keeps packets waiting; when a packet leaves, its flow sends the next. Steps: 1 the two switches fill; 2 12 frame times, 25:25:50 % on both; 3 A1 stops: once its waiting packets have left both switches, the shares count again, 33:67 % on the PIFO and 50:50 % on the tree; 4 six more frame times and the measured 33.3 / 66.7 and 50.0 / 50.0 %.
+- **C · Shaping** (`#ch4-shaping`, prefix `sh-`): `p4-pifo-shaping`'s tree `root(a,b)`, class A at the root with rank0 0, class B with 1, two flows of 80 % of the port each (A1 sends in 4 of 5 frame times, B1 too, shifted). Step 1 priority without a limit, 80:20 %; 2 `NodeRates=a:30Mbps`: the bucket gains 450 bytes per frame time (30 % of a 1500-byte frame), a reference to `a` enters the root once it holds 1500, 30:70 %; 3 B1 stops: once its packets have left, A 30 % and the port idles 70 % (dashed cells); 4 burst 3000 bytes after A1 paused: two packets back to back, then one per 1500 bytes of tokens. The bucket fills up to the burst only while no reference waits, so the rate holds exactly (as GCRA in `doc/switch.md`).
+- **D · SP-PIFO and AIFO** (`#ch4-approx`, prefix `ap-`): the ranks `7 1 · 4 8 · 2 5 · 7 0 · 4 9 · 1 8 · 6`, two per frame time, into a PIFO, SP-PIFO and AIFO; from the second frame time each port sends one. SP-PIFO with 4 queues (8 in `sp_pifo.p4`) and bounds 1, 3, 5, 7 from earlier packets: push-up, and one push-down (rank 0, all bounds − 2). AIFO with C = 8 (128 in `aifo.p4`), k = 1/8, and a window of 16 earlier ranks. The PIFO sends `1 2 0 4 1 4 5 6 7 7 8 8 9`; SP-PIFO `1 2 0 4 1 4 6 5 7 8 7 8 9`, two packets before a smaller rank (amber); AIFO `7 1 4 8 2 5 0 4 1 6` and drops 7, 9 and 8. The sequence was checked with a small simulation of both controls. Step 5 quotes `p4-pifo-las` and `p4-pifo-edf`.
+- **Tabs**: buttons with `role="tab"`, arrow keys, Home and End; a link to a panel's id (`#ch4-shaping`) opens its tab; a click puts the panel's id in the address. A hidden player stops (`Player.suspend()`) and plays its current step again when shown. Without JavaScript the tabs are hidden and the four walkthroughs follow each other, each with an `h4.sched-title`.
+- **Engine**: the player starts at its current step when it scrolls in (`go(this.i)`, was `go(0)`); new shared helpers for walkthroughs that step frame time by frame time: `Lane` (a PIFO or FIFO drawn as a lane), `Ribbon` (what a port sent), `setShares` (bars and percentages).
+- The hero, the description and the Open Graph text say nine walkthroughs and name SP-PIFO and AIFO. Asset links `?v=20261217b`.
+- **Checked** in the built-in browser at 1024 px and 375 px (the stage scrolls, the page does not), in both themes, every step's end state jumped to directly, tab switching by click, keys and address, and no console errors.
+
 ### 2026-12-17 · Versioned asset links
 
 Right after the trees of PIFOs went live, a browser showed the new "Inside the switch" page with the old `inside.js` from its cache: the new player had no chapter and stood still. GitHub Pages sends `Cache-Control: max-age=600`, so for up to 10 minutes a browser may pair a new page with older CSS or JavaScript. All four pages now load `assets/*.css` and `assets/*.js` with `?v=20261217`; see [2. Edit](#2-edit) for when to change it.
@@ -304,7 +316,7 @@ The pages are plain HTML, CSS and JavaScript: no build step, framework or extern
 - **Theme**: use the CSS variables of `style.css`, which define both the light and the dark theme. The animation stages are dark in both themes.
 - **Language**: page text is English and short. Each claim about P4sim needs a source in the p4sim code or docs (see [Facts to keep in sync](#facts-to-keep-in-sync-with-p4sim)).
 - **Navigation**: each page has its own copy of the top navigation and the footer. A new page needs a link in the `topnav` of every page.
-- **Asset versions**: every page loads its CSS and JavaScript as `assets/<file>?v=<YYYYMMDD>`, one value on all pages. When a file in `assets/` changes, set the date of the change on every page: `sed -i -E 's/\?v=[0-9]{8}"/?v=YYYYMMDD"/' source/p4sim/index.html source/p4sim/*/index.html`. Otherwise a browser may use a cached older file with the new page for up to 10 minutes.
+- **Asset versions**: every page loads its CSS and JavaScript as `assets/<file>?v=<YYYYMMDD>`, one value on all pages. When a file in `assets/` changes, set the date of the change on every page; a second change on the same day adds a letter (`20261217b`): `sed -i -E 's/\?v=[0-9]{8}[a-z]?"/?v=YYYYMMDD"/' source/p4sim/index.html source/p4sim/*/index.html`. Otherwise a browser may use a cached older file with the new page for up to 10 minutes.
 
 ### 3. Preview locally
 
@@ -415,7 +427,9 @@ Each chapter is a `section.chapter` with a player:
 </div>
 ```
 
-Without JavaScript the step list is shown under the figure. With JavaScript the list is hidden, and the active step's title and text are copied into `.stage-caption`. SVG ids carry a prefix per chapter: `s1-` for the switch (chapter 1), `s2-` for the pipeline (2), `q-` for queues (3), `p-` for the PIFO (4), `tr-` for the tree of PIFOs (4) and `s3-` for custom headers (5).
+Without JavaScript the step list is shown under the figure. With JavaScript the list is hidden, and the active step's title and text are copied into `.stage-caption`. SVG ids carry a prefix per chapter: `s1-` for the switch (chapter 1), `s2-` for the pipeline (2), `q-` for queues (3), `p-` for the PIFO (4), `tr-` for the tree of PIFOs (4, tab A), `hv-` for tree vs one PIFO (4, tab B), `sh-` for shaping (4, tab C), `ap-` for SP-PIFO and AIFO (4, tab D) and `s3-` for custom headers (5).
+
+Chapter 4's tabs: `.sched-tabs` holds a `button[role="tab"]` per walkthrough, whose `aria-controls` names its `div.sched-panel[role="tabpanel"]`; each panel holds an `h4.sched-title` (shown without JavaScript only) and a player. To add a tab, add both and keep the ids in step.
 
 ### The player engine (`inside.js`)
 
@@ -429,7 +443,8 @@ Without JavaScript the step list is shown under the figure. With JavaScript the 
   - `follow`: keeps a moving packet in view on phones;
   - `spread`: the "parsed" effect.
 - The state classes listed in `STATE_CLASSES` are cleared on every reset. Add new ones there.
-- A chapter autoplays when 35 % of its stage is visible, and steps advance after 1.4 s, looping after the last one. A click on a step, a progress bar or a control button stops autoplay.
+- A chapter autoplays when 35 % of its stage is visible, from its current step, and steps advance after 1.4 s, looping after the last one. A click on a step, a progress bar or a control button stops autoplay. A tab that hides a player calls `suspend()`: the step stops, and it plays again when the panel is shown.
+- Walkthroughs that step frame time by frame time (chapter 4, tabs B to D) share `mkEl` (a packet or a reference), `Lane` with `lnInsert`, `lnEnter`, `lnAppear` and `lnSlide` (a PIFO by rank, or a FIFO, drawn as a lane with its head at the right), `popOut`, `Ribbon` and `rbPush` (what a port sent, newest at the right) and `setShares` (each `.bar` right after its `.bar-bg`).
 - With reduced motion, steps render instantly and nothing autoplays.
 
 **To add a step**, add an `li.step-item` and a matching entry in `steps`; the two lists must have the same length. **To add a chapter**, add the section and its `data-player`, an entry in `defs`, a link in the hero's `.chapter-links`, and use an unused id prefix.
@@ -539,7 +554,7 @@ Overview and roadmap (checked against v2.4.0, `f68967e`):
 | 24 test suites with 374 cases (25 with Unison or MPI) and what they check | `test/Readme.md`, release v2.4.0 |
 | Roadmap: the released cards follow the GitHub releases; the pages describe the latest release, so there is no "Next" card (on 2026-12-14 `main` had p4sim #172 to #175 after the tag); "Later" and "Ideas" | GitHub releases, `doc/TODO.md` |
 
-Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapters 1 and 5 against `4f43a3f`; the rows on the default queues and the flow-table file against v2.2.0; chapter 4 and the 2.3 additions to chapters 1 to 3 against v2.3.0, `f8bd16f`; chapter 5 and the PIFO-tree step of chapter 4 against v2.4.0, `f68967e`):
+Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapters 1 and 5 against `4f43a3f`; the rows on the default queues and the flow-table file against v2.2.0; chapter 4 and the 2.3 additions to chapters 1 to 3 against v2.3.0, `f8bd16f`; chapter 5 and the PIFO-tree step of chapter 4 against v2.4.0, `f68967e`; chapter 4's tabs B to D against `main` at `e0343ed`):
 
 | Fact on the site | Source in p4sim |
 |---|---|
@@ -564,6 +579,10 @@ Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapter
 | Custom headers: protocol number `0xDC`; `ADD_BEFORE`, `REPLACE`, `ADD_AFTER` on layers 2 to 4; the field in front holds 0xDC and the custom header's protocol field the value it displaced; the six ADD placements and layer 2 `REPLACE` make a round trip, the receiver drops layer 3 and 4 `REPLACE`; after IPv4 the IPv4 length counts the custom header; the receiver takes off only the Ethernet and the custom header | `model/custom-header.h`, `model/custom-p2p-net-device.h` (`SetCustomHeader()`, `CheckCustomHeader()`), `model/custom-p2p-net-device.cc`, release v2.4.0 (#170) |
 | PIFO-tree buckets from `NodeRates` or the flow-table command `set_node_rate` | `README.md` (Switch Parameters), release v2.4.0 |
 | `basic_tunnel` fields `proto_id` and `dst_id` (16 bits each) | `examples/p4-basic-tunnel.cc`, `examples/p4src/basic_tunnel/` |
+| `p4-pifo-hpfq`: A1 120, A2 60, B1 80 Mbps into 100 Mbps; one PIFO with weights 1:1:2 and the tree `root(a(a1,a2),b)` both 25:25:50 %; without A1 33.3 / 66.7 and 50.0 / 50.0 % | `doc/examples.md`, `examples/p4-pifo-hpfq.cc` |
+| `p4-pifo-shaping`: `root(a,b)`, rank0 = class priority (A 0, B 1), rank1 0; two 80 Mbps flows; 83.0 / 17.0 Mbps without a limit, 30.0 / 70.0 with `NodeRates=a:30Mbps`, 30.0 on the port without B; `NodeLimits=a:32,b:32`; burst `:3000`; `set_node_rate`, `ShapingFields` | `doc/examples.md`, `doc/switch.md` (PIFO trees), `examples/p4src/shaping/shaping.p4` |
+| SP-PIFO: bounds per priority, push-up into the lowest priority whose bound ≤ rank, push-down into priority 7 with all bounds lowered by the difference, counted in `sp_pifo_push_downs`; AIFO: window of 16 ranks, `AIFO_CAPACITY` 128, k = 1/8, c = `deq_qdepth` from the egress | `examples/p4src/pifo_approx/sp_pifo.p4`, `aifo.p4` |
+| `p4-pifo-las`: mean FCT of short flows FIFO 52.5, SP-PIFO 5.7, AIFO 21.9, PIFO 5.7 ms; long flows AIFO 51.9 against 85 Mbps; `p4-pifo-edf`: SP-PIFO misses 7.5 % of the loosest class's deadlines, the PIFO 0.7 % | `doc/examples.md` |
 
 Tools (checked against p4sim-tools `main` after the PR that adds `fat-tree-web-search.yaml`):
 

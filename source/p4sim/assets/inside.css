@@ -169,6 +169,37 @@
 .stage #tr-r2.hit { fill: rgba(217, 119, 6, 0.3); }
 .stage #tr-r3.hit { fill: rgba(13, 148, 136, 0.34); }
 
+/* chapter 4, beyond one PIFO: one walkthrough per tab; without the script all four are listed */
+.sched-tabs { display: none; }
+.js .sched-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 16px; }
+.sched-tabs button {
+  font: 600 0.86rem/1 var(--font-sans); padding: 9px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+}
+.sched-tabs button:hover { border-color: var(--accent); }
+.sched-tabs button[aria-selected="true"] { background: var(--amber-soft); border-color: var(--amber); color: var(--text); }
+.sched-tabs .n { font: 700 0.74rem/1 var(--font-mono); color: var(--accent); margin-right: 7px; }
+.sched-title { font-size: 1.05rem; font-weight: 700; margin: 34px 0 12px; }
+.js .sched-title { display: none; }
+.sched-panel[hidden] { display: none; }
+/* shares, the token bucket, idle and out-of-order packets, AIFO's window, the next ranks */
+.stage .bar-bg { fill: rgba(255, 255, 255, 0.05); }
+.stage .bar.f1 { fill: var(--f1); }
+.stage .bar.f2 { fill: var(--f2); }
+.stage .bar.f3 { fill: var(--f3); }
+.stage .bar.idle { fill: var(--s-slate); }
+.stage .tok { fill: rgba(245, 181, 68, 0.75); }
+.stage .qp.idle rect { fill: none; stroke: var(--s-line-2); stroke-dasharray: 2 2; }
+.stage .qp.rk rect { fill: #9fb3c8; }
+.stage .qp.inv rect { stroke: var(--s-amber); stroke-width: 1.8; filter: drop-shadow(0 0 4px rgba(245, 181, 68, 0.85)); }
+.stage .wc rect { fill: #0d1622; stroke: var(--s-line-2); stroke-width: 1; }
+.stage .wc text { font: 600 8px var(--font-mono); fill: var(--s-muted); }
+.stage .wc.lo text { fill: var(--s-text); }
+.stage .wc.lo rect { fill: rgba(159, 179, 200, 0.22); }
+.stage .wc.at rect { stroke: var(--s-amber); stroke-width: 1.5; }
+.stage .wc.at text { fill: var(--s-amber); }
+.stage .wc.used { opacity: 0.3; }
+
 /* header blocks (chapter 3) */
 .stage .hb { stroke-width: 1.4; }
 .stage .hb-eth { fill: rgba(63, 211, 190, 0.12); stroke: rgba(63, 211, 190, 0.7); }
