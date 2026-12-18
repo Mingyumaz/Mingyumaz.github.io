@@ -13,6 +13,10 @@ The P4sim project site is a hand-written static sub-site of this personal site (
 
 ## Change log
 
+### 2026-12-18 · Release label v3.0.0
+
+The hero of the overview links [release v3.0.0](https://github.com/RoboNets-Dresden/p4sim/releases/tag/v3.0.0) (published 2026-12-18, tag on `da31e57`) instead of v2.4.0. The attribute table of the overview drops `ChannelType` and `EnableTracing`, which 3.0 removed; a script that sets one now stops. Nothing else changed: the features, counts, examples and roadmap cards of the overview, the roadmap page and Inside the switch still describe release v2.4.0, as the table above says.
+
 ### 2026-12-17 · Inside the switch: four walkthroughs beyond one PIFO, in tabs
 
 Chapter 4's second sub-chapter, "Trees, shaping, and PIFO approximations" (`#ch4-more`), holds four walkthroughs in tabs (`.sched-tabs`), one stage at a time instead of four stacked: A the trees of PIFOs (`#ch4-tree`), and three new ones. Sources: `doc/switch.md` (PIFOs, PIFO trees), `doc/examples.md`, `examples/p4src/hpfq/`, `examples/p4src/stfq/`, `examples/p4src/shaping/` and `examples/p4src/pifo_approx/` on `main` at `e0343ed`.

@@ -95,7 +95,7 @@
         <li>Apache 2.0</li>
         <li>ns-3.39 to 3.49</li>
         <li>V1model · PSA · PNA</li>
-        <li><a href="https://github.com/RoboNets-Dresden/p4sim/releases/tag/v2.4.0">Release v2.4.0</a></li>
+        <li><a href="https://github.com/RoboNets-Dresden/p4sim/releases/tag/v3.0.0">Release v3.0.0</a></li>
         <li>ICNS3 2025</li>
       </ul>
     </div>
@@ -604,7 +604,6 @@ NetDeviceContainer hostDevs = eth.<span class="tok-f">Install</span>(sw, hosts);
           <tr><td><code>ThriftAddress</code></td><td>The IP address that the Thrift server listens on, such as <code>127.0.0.1</code> for this machine alone; empty (default) = all addresses, as BMv2's <code>simple_switch</code>. Set it before the server starts</td></tr>
           <tr><td><code>TargetProfile</code></td><td>The latency of a real target: <code>tofino-like</code>, <code>cut-through-reference</code> or a JSON file; replaces <code>PipelineDelay</code> for the packets that pass the ingress; empty (default) = none</td></tr>
           <tr><td><code>LearningTable</code>, <code>LearningAction</code>, <code>ControlPlaneDelay</code></td><td>A table that the switch fills from the program's digests, with the profile's capacity, eviction, aging and learning path</td></tr>
-          <tr><td><code>ChannelType</code>, <code>EnableTracing</code></td><td>Deprecated, no effect. Trace packets with the trace sources of the devices, <code>PacketSink</code> or <code>FlowMonitor</code></td></tr>
         </tbody>
       </table>
     </div>
