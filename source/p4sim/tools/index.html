@@ -19,8 +19,8 @@
       if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="../assets/style.css?v=20261217c">
-  <link rel="stylesheet" href="../assets/tools.css?v=20261217c">
+  <link rel="stylesheet" href="../assets/style.css?v=20261218">
+  <link rel="stylesheet" href="../assets/tools.css?v=20261218">
   <noscript><style>
     .tl-controls { display: none; }
     .tl-panel { display: block; }
@@ -314,8 +314,8 @@ python3 contrib/p4sim-tools/python/p4sim_scenario.py run \
       </div>
     </div>
     <ul class="plain tl-req">
-      <li><strong>Requirements:</strong> P4sim on ns-3.39 to ns-3.49. Queue samples need the queue traces of the switches, on P4sim's <code>main</code> since <a href="https://github.com/RoboNets-Dresden/p4sim/pull/183">#183</a>; threads need Unison for ns-3 with <code>--enable-mtp</code>.</li>
-      <li><strong>No release yet:</strong> use the <code>main</code> branch; the scenario format is at <code>version: 0</code> and may still change.</li>
+      <li><strong>Requirements:</strong> P4sim on ns-3.39 to ns-3.49. The records and samples of the queues need <a href="https://github.com/RoboNets-Dresden/p4sim/releases/tag/v3.0.0">P4sim 3.0.0</a> or later, the first release with the queue traces of the switches; threads need Unison for ns-3 with <code>--enable-mtp</code>.</li>
+      <li><strong>Release:</strong> <a href="https://github.com/RoboNets-Dresden/p4sim-tools/releases/tag/v0.1.0">0.1.0</a> is the first, tested with P4sim 3.0.0; <code>main</code> holds the changes after it. The scenario format is at <code>version: 0</code> and may still change.</li>
     </ul>
   </div>
 </section>
@@ -329,8 +329,8 @@ python3 contrib/p4sim-tools/python/p4sim_scenario.py run \
   </div>
 </footer>
 
-<script src="../assets/main.js?v=20261217c" defer></script>
-<script src="../assets/tools-run.js?v=20261217c" defer></script>
-<script src="../assets/tools.js?v=20261217c" defer></script>
+<script src="../assets/main.js?v=20261218" defer></script>
+<script src="../assets/tools-run.js?v=20261218" defer></script>
+<script src="../assets/tools.js?v=20261218" defer></script>
 </body>
 </html>

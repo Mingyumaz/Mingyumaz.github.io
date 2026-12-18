@@ -9,9 +9,24 @@ The P4sim project site is a hand-written static sub-site of this personal site (
 | Source | [`source/p4sim/`](../source/p4sim/) in this repository |
 | Generator | None for these pages: `bin/build.sh` copies `source/p4sim/` to `_site/p4sim/` as it is, after Jekyll has built the personal pages. The replay data of the Tools page comes from a run of p4sim-tools, through `bin/p4sim-tools-run.py` (see How the Tools page works) |
 | Publishing | [`.github/workflows/pages.yml`](../.github/workflows/pages.yml), on every push to `main` |
-| Project | [RoboNets-Dresden/p4sim](https://github.com/RoboNets-Dresden/p4sim); overview, roadmap and the 2.4 parts of Inside the switch last checked against release v2.4.0 (`f68967e`, 2026-12-13) |
+| Project | [RoboNets-Dresden/p4sim](https://github.com/RoboNets-Dresden/p4sim); overview and roadmap last checked against release v3.0.0 (`da31e57`, 2026-12-18), Inside the switch against its changes since v2.4.0, the Tools page against p4sim-tools 0.1.0 (`65c30a1`, 2026-12-18) |
 
 ## Change log
+
+### 2026-12-18 · P4sim 3.0 and p4sim-tools 0.1.0
+
+Brings the pages up to [release v3.0.0](https://github.com/RoboNets-Dresden/p4sim/releases/tag/v3.0.0) (published 2026-12-18, tag on `da31e57`) and the Tools page to [p4sim-tools 0.1.0](https://github.com/RoboNets-Dresden/p4sim-tools/releases/tag/v0.1.0) (tag on `65c30a1`). The sources are the release notes and the README, `doc/switch.md` (Queue traces), `doc/parallel.md`, `doc/examples.md`, `doc/mininet-queues.md`, `doc/TODO.md` and `test/Readme.md` of the tag, with `git diff v2.4.0 v3.0.0`.
+
+- Overview:
+  - features: "Timing and queues" names the queue traces; "Tested in five builds" (was four) adds Unison 3.46.1 and has 387 test cases;
+  - get started: tested with Unison for ns-3 3.39 and 3.46.1 too;
+  - examples: 43, with `p4-bottleneck` under "Queues & telemetry";
+  - testing: 24 suites with 387 cases, 25 with Unison (408) or MPI (399); the queue traces, raw frames from packet sockets and the fat-tree comparison of `run-tests.sh` in their groups; scope: changes from another Unison system now use the switch's clock, and parallel runs under congestion can differ by a few nanoseconds;
+  - roadmap cards: v2.4, v3.0, Later, Ideas; v2.3 is on the roadmap page only.
+- Roadmap: a v3.0 card from the release notes (highlights, fixes, changed behaviour); the meta description says v1.0 to v3.0. "Later" loses BMv2's meters and queues on the switch's clock, which shipped, gains MPI runs that repeat under congestion (`doc/TODO.md`), and links the fixes proposed to Unison (#15).
+- `style.css`: the timeline stops move to 89 / 91 %: the v3.0 card ends at 90 % of the line at 1280 px and at 93 % at 375 px, the Later dot is at 91 and 93 %, Ideas at 96 and 98 %. Asset links `?v=20261218`.
+- Tools: the requirements name P4sim 3.0.0 for the records and samples of the queues (was: `main` since #183), and release 0.1.0 takes the place of "No release yet".
+- Inside the switch: no change but the asset links. 3.0 does not change what the page shows: the v1model, PSA and PIFO examples give the same results bit for bit as 2.4.0.
 
 ### 2026-12-18 · Release label v3.0.0
 
@@ -529,35 +544,37 @@ bin/p4sim-tools-run.py run run.log
 
 The pages state these facts. When P4sim changes, check them and update the pages and this list.
 
-Overview and roadmap (checked against v2.4.0, `f68967e`):
+Overview and roadmap (checked against v3.0.0, `da31e57`):
 
 | Fact on the site | Source in p4sim |
 |---|---|
-| Latest release v2.4.0; its highlights, fixes, changed behaviour; 24 suites with 374 cases (2.3: 310), 25 with Unison (395) or MPI (386); 42 examples, plus `p4-multithread` and `p4-mpi` | GitHub release v2.4.0 (published 2026-12-13) |
+| Latest release v3.0.0; its highlights, fixes, changed behaviour; 24 suites with 387 cases (2.4: 374), 25 with Unison (408) or MPI (399); 43 examples (2.4: 42), plus `p4-multithread` and `p4-mpi` | GitHub release v3.0.0 (published 2026-12-18) |
+| Release v2.4.0 and its highlights, fixes, changed behaviour; 24 suites with 374 cases (2.3: 310), 25 with Unison (395) or MPI (386); 42 examples, plus `p4-multithread` and `p4-mpi` | GitHub release v2.4.0 (published 2026-12-13) |
 | Release v2.3.0 and its highlights, fixes, changed behaviour; 24 suites with 310 cases (2.2: 271), 42 examples (2.2: 40) | GitHub release v2.3.0 (published 2026-12-06) |
 | Release v2.2.0 and its highlights, fixes, changed behaviour; 24 suites with 271 cases (2.1: 21 with 167), 40 examples (2.1: 32) | GitHub release v2.2.0 (published 2026-12-03) |
 | Release v2.1.0 and its highlights, fixes, changed interface; 154 of p4c's 221 BMv2 STF programs match BMv2 | GitHub release v2.1.0 (published 2026-11-28) |
 | Release v2.0.0 and its highlights, breaking changes, 18 suites (1.0: 6), 23 examples | GitHub release v2.0.0 |
-| ns-3.39 to ns-3.49, tested with ns-3.39 and ns-3.49 and BMv2 1.15.9; CI with ns-3.39, ns-3.49, ns-3.49 with MPI and Unison for ns-3 3.39, each running its suites and examples | `README.md` (Installation), `.github/workflows/docker.yml`, release v2.4.0 |
+| ns-3.39 to ns-3.49, tested with ns-3.39, ns-3.49, Unison for ns-3 3.39 and 3.46.1 and BMv2 1.15.9; CI with ns-3.39, ns-3.49, ns-3.49 with MPI and Unison for ns-3 3.39 and 3.46.1, each running its suites and examples | `README.md` (Installation), `.github/workflows/docker.yml`, release v3.0.0 |
 | `./ns3 build` compiles the P4 programs in `scratch/`; get started step 4 works in `scratch/my-switch/` | `doc/getting-started.md` (2, 3), release v2.3.0 |
 | Installation: `install.sh` (about 6 minutes on 16 cores), Docker, step by step, VM; no `P4SIM_DIR` | `README.md`, `doc/installation.md` |
 | Two kinds of port: switched-Ethernet ports recommended and closer to a real port; bridge ports connect most easily to other ns-3 modules | `README.md` (Architectural Overview, Switch ports) |
 | Architecture figure: `assets/p4sim-architecture.drawio.svg` is a byte-for-byte copy of P4sim's; the PNG is its draw.io export (`draw.io --export --format png --scale 2 --border 10`, 2408 × 1482) | `doc/figures/p4sim-architecture.drawio.svg` |
 | PSA and PNA externs `Counter`, `Meter`, `Hash`, `InternetChecksum`, `Random`; `P4Controller` on V1model, PSA and PNA; random numbers and meters on the ns-3 seed and clock; V1model direct meters on simulation time with the BMv2 that `install.sh` and the `Dockerfile` build, on the wall clock otherwise | `README.md` (Key Features, Known Limitations), releases v2.1.0 and v2.3.0 |
 | Attributes and defaults: `SwitchRate` 0, `PipelineDelay` 0, `TransferBufferSize` 0, buffers 128, `BmLogLevel` `off`, `ThriftPort` 0, `FlowTableLoader` `Auto`, `StartThriftServer` false, `QueueScheduler` `ns3::P4StrictPriorityScheduler`, `TargetProfile` empty, `DropPort` 511 (V1model and the pipeline core), `ThriftAddress` empty (all addresses), `ClassOfServiceQueues` false (PSA); `TransferBufferSize` also with `EnableVoqFabric` | `model/p4-switch-net-device.cc`, `README.md` (Switch Parameters), `doc/switch.md` |
+| Queue traces `QueueEnqueue`, `QueueDequeue`, `QueueDrop` of `P4SwitchNetDevice`: V1model and PSA with every scheduler but `EnableVoqFabric`, and PNA; port backlog and time in the queues; no cost without a sink | `doc/switch.md` (Queue traces), release v3.0.0 |
 | A mirroring session can send its clones to a port and a multicast group at once (`AddMirroringSession(session, port, group)`) | `doc/switch.md`, release v2.3.0 |
 | The switch runs the flow-table file in the process; a file with a command that only the CLI knows goes to the CLI; the Thrift server starts with `StartThriftServer` or a CLI | `README.md` (Architectural Overview, Switch Parameters, Known Limitations), release v2.2.0 |
 | Queue schedulers: strict priority (default), PIFO, PIFO tree with shaping and a token bucket and backlog limit per node, also from the flow table (`set_node_rate`, `set_node_limit`); V1model and PSA, not with `EnableVoqFabric` | `README.md` (Switch Parameters), `doc/switch.md` (Queue schedulers), releases v2.2.0 (Known limitations) and v2.4.0 |
-| Parallel runs, opt-in: `P4MtpHelper` with Unison for ns-3 (`--enable-mtp`), `P4MpiHelper` with MPI (`--enable-mpi`); both split at switch ports on links with a delay of at least `minLookahead`, Unison also switched-Ethernet links (`P2P_AND_ETHERNET_LINKS`); on a k=8 fat tree on eight cores 6.80 times as fast with 8 threads, 4.30 with 4 MPI ranks, 7.07 with every link switched Ethernet; limits: no hybrid simulator, BMv2's meters and queues read the clock of the event's own system, 2000-byte MPI messages, no P4 core for a switch of another rank, `P4Controller` local only, `Partition()` balances switches | `doc/parallel.md`, `doc/performance.md` (Parallel runs), `README.md` (Known Limitations), `doc/examples.md`, release v2.4.0 |
-| Without congestion, a parallel run gives the same packets at the same times as the default simulator; under congestion, events in the same nanosecond can run in another order | `doc/parallel.md` on `main` after p4sim #172 (measured with 2.4.0); the release says the same packets without the condition |
-| Debugging in simulated time: a breakpoint stops the whole network; `P4Controller` prints the tables, counters, registers and meters of a switch (`ViewP4SwitchFlowTableInfo()`); `BmLogLevel` `trace` | `README.md` (Key Features) on `main` since p4sim #175; `model/p4-controller.h` and `README.md` (Switch Parameters) of v2.4.0 |
+| Parallel runs, opt-in: `P4MtpHelper` with Unison for ns-3 (`--enable-mtp`), `P4MpiHelper` with MPI (`--enable-mpi`); both split at switch ports on links with a delay of at least `minLookahead`, Unison also switched-Ethernet links (`P2P_AND_ETHERNET_LINKS`); on a k=8 fat tree on eight cores 6.80 times as fast with 8 threads, 4.30 with 4 MPI ranks, 7.07 with every link switched Ethernet; limits: no hybrid simulator, a change from another Unison system uses the switch's last clock sample, 2000-byte MPI messages, no P4 core for a switch of another rank, `P4Controller` local only, `Partition()` balances switches | `doc/parallel.md`, `doc/performance.md` (Parallel runs), `README.md` (Known Limitations), `doc/examples.md`, releases v2.4.0 and v3.0.0 |
+| Without congestion, a parallel run gives the same packets at the same times as the default simulator; under congestion, events in the same nanosecond can run in another order, so runs can differ by a few nanoseconds, MPI runs also from one another | `doc/parallel.md` (Same results as the default simulator), release v3.0.0 (Known limitations) |
+| Debugging in simulated time: a breakpoint stops the whole network; `P4Controller` prints the tables, counters, registers and meters of a switch (`ViewP4SwitchFlowTableInfo()`); `BmLogLevel` `trace` | `README.md` (Key Features, Switch Parameters), `model/p4-controller.h` |
 | Each switch has a Thrift server of its own, which stops with the switch; a stuck client holds up its own switch only | release v2.4.0, `README.md` (Known Limitations) |
 | Target profiles `tofino-like` and `cut-through-reference`, learning tables; cut-through only with V1model, switched-Ethernet ports and no buffer | `doc/latency-model.md`, `README.md` (Switch Parameters, Known Limitations) |
 | Speed: a k=16 fat tree (320 switches, 1024 hosts) starts in 3.9 s instead of 228 s; the BMv2 log patch makes runs 1.4 to 1.7 times as fast, the field fast path fat trees another 1.3 times; `NS3_PROFILE=release`; P4sim raises the open-file limit, so fat trees with k=20 (500 switches) run | `doc/performance.md`, releases v2.2.0 and v2.3.0, `README.md` (Known Limitations) |
 | `P4SwitchArch` 0–3; the pipeline core has no output queue and replicates as V1model (multicast, clones, resubmit, recirculation); at most 4096 passes at one point in time | `README.md` (Supported P4 Architectures, Known Limitations), `doc/switch.md` |
-| 42 examples and their descriptions, plus `p4-multithread` (Unison) and `p4-mpi` (MPI); ten follow the p4lang tutorials | `doc/examples.md`, `doc/tutorials.md`, `test/examples-to-run.py` |
-| 24 test suites with 374 cases (25 with Unison or MPI) and what they check | `test/Readme.md`, release v2.4.0 |
-| Roadmap: the released cards follow the GitHub releases; the pages describe the latest release, so there is no "Next" card (on 2026-12-14 `main` had p4sim #172 to #175 after the tag); "Later" and "Ideas" | GitHub releases, `doc/TODO.md` |
+| 43 examples and their descriptions, plus `p4-multithread` (Unison) and `p4-mpi` (MPI); ten follow the p4lang tutorials | `doc/examples.md`, `doc/tutorials.md`, `test/examples-to-run.py` |
+| 24 test suites with 387 cases (25 with Unison or MPI) and what they check | `test/Readme.md`, release v3.0.0 |
+| Roadmap: the released cards follow the GitHub releases; the pages describe the latest release, so there is no "Next" card; "Later" and "Ideas" | GitHub releases, `doc/TODO.md` |
 
 Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapters 1 and 5 against `4f43a3f`; the rows on the default queues and the flow-table file against v2.2.0; chapter 4 and the 2.3 additions to chapters 1 to 3 against v2.3.0, `f8bd16f`; chapter 5 and the PIFO-tree step of chapter 4 against v2.4.0, `f68967e`; chapter 4's tabs B to D against `main` at `e0343ed`):
 
@@ -589,7 +606,7 @@ Inside the switch (chapters 2 and 3 checked against `main` at `488dd6b`, chapter
 | SP-PIFO: bounds per priority, nondecreasing from priority 7, push-up into the lowest priority whose bound ≤ rank, push-down into priority 7 with all bounds lowered by the difference, counted in `sp_pifo_push_downs`; AIFO: window of 16 ranks (dropped ones too), `AIFO_CAPACITY` 128, k = 1/8, admitted if c < C and (c ≤ C/8 or q ≤ (C − c)/(7C/8)), c = `deq_qdepth` from the egress | `examples/p4src/pifo_approx/sp_pifo.p4`, `aifo.p4` |
 | `p4-pifo-las`: mean FCT of short flows FIFO 52.5, SP-PIFO 5.7, AIFO 21.9, PIFO 5.7 ms; long flows AIFO 51.9 against 85.2 Mbps with the PIFO (ns-3.39, default arguments); `p4-pifo-edf`: SP-PIFO misses 7.5 % of the 4 ms class's deadlines, the PIFO 0.7 % | `doc/examples.md` |
 
-Tools (checked against p4sim-tools `main` after the PR that adds `fat-tree-web-search.yaml`):
+Tools (the walkthrough checked against p4sim-tools `main` after the PR that adds `fat-tree-web-search.yaml`, the requirements and the release against 0.1.0):
 
 | Fact on the site | Source in p4sim-tools |
 |---|---|
@@ -597,8 +614,8 @@ Tools (checked against p4sim-tools `main` after the PR that adds `fat-tree-web-s
 | The keys of a scenario and what each card says (topologies line, star, leaf-spine, fat tree; ECMP or single paths; streams with Ethernet, VLAN, IPv4, UDP, VXLAN and custom headers; web search and data mining workloads; INT-MD; checks; sweeps; threads with Unison) | `doc/scenario.md`, `doc/sweep.md` |
 | A group of `ecmp_nhop` has 16 entries for each next switch, in an order of each switch; the step Routes shows the 32 entries of edge1 | `doc/scenario.md` (routing), `model/p4-scenario.cc` |
 | A failed check exits with 3 | `doc/scenario.md` (expect) |
-| P4sim on ns-3.39 to ns-3.49; queue samples need P4sim's queue traces (p4sim #183); threads need Unison with `--enable-mtp` | `README.md` (Requirements) |
-| No release yet, `version: 0` | `README.md`, `doc/scenario.md` |
+| P4sim on ns-3.39 to ns-3.49; the records and samples of the queues need P4sim 3.0.0 or later; threads need Unison with `--enable-mtp` | `README.md` (Requirements) |
+| Release 0.1.0, tested with P4sim 3.0.0; `version: 0` | `README.md` (Install), `doc/scenario.md`, GitHub release v0.1.0 |
 | Docker image build 6 to 30 minutes; `test/ci.sh` builds and runs the tests and examples | `README.md`, `doc/tutorial.md` |
 
 ## Open items
