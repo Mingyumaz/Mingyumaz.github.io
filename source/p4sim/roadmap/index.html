@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Roadmap · P4sim</title>
-  <meta name="description" content="Where P4sim is heading: the releases of the ns-3 module for BMv2 P4 switches, from v1.0 to v2.4, and what is planned.">
+  <meta name="description" content="Where P4sim is heading: the releases of the ns-3 module for BMv2 P4 switches, from v1.0 to v3.0, and what is planned.">
   <meta name="author" content="Mingyu Ma">
   <link rel="canonical" href="https://mingyumaz.github.io/p4sim/roadmap/">
   <meta property="og:type" content="website">
@@ -19,7 +19,7 @@
       if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="../assets/style.css?v=20261217c">
+  <link rel="stylesheet" href="../assets/style.css?v=20261218">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -211,6 +211,29 @@
         </article>
       </li>
 
+      <li class="release done" id="v3-0">
+        <span class="release-dot" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+        <article class="release-card">
+          <div class="release-head">
+            <span class="release-ver">v3.0</span>
+            <span class="status st-done">Released</span>
+            <span class="release-when">December 2026</span>
+          </div>
+          <h2>Interfaces for tools, and the deprecated ones removed</h2>
+          <ul>
+            <li><strong>Interfaces for tools:</strong> the trace sources <code>QueueEnqueue</code>, <code>QueueDequeue</code> and <code>QueueDrop</code> of <code>P4SwitchNetDevice</code> report each packet in the output queues, with its BMv2 id, its queue, its time in the queues and the backlog of its port, on V1model and PSA with every scheduler and on the PNA NIC; without a sink they cost nothing. <code>ns3/p4sim-version.h</code> gives <code>P4SIM_VERSION_STRING</code> and <code>P4SIM_VERSION_AT_LEAST()</code>, and <code>P4Controller::GetSwitch()</code> a registered switch to read values back from. <a href="../tools/">p4sim-tools</a> builds on them.</li>
+            <li><strong>Changes from another Unison system:</strong> when an event of one system changes a switch of another, for example in a callback of <code>P4Controller</code>, the meters and queues of the switch read the switch's own clock, and the calls that reach the switch are serialized. With <span class="nw">ns-3</span>'s default simulator and with MPI, no lock is taken and the results are the same bit for bit.</li>
+            <li><strong>Parallel runs in the CI:</strong> a k=4 fat tree in 2 and 4 Unison threads must match the default simulator, and one in 2 and 4 MPI ranks the run in 1 rank, in packets, frames and arrival times; the weekly run repeats this 20 times. Unison 3.46.1 is tested too. <a href="https://github.com/RoboNets-Dresden/p4sim/blob/v3.0.0/doc/parallel.md#same-results-as-the-default-simulator"><code>doc/parallel.md</code></a> says why runs under congestion can differ by a few nanoseconds.</li>
+            <li><strong>Congested links:</strong> the new example <code>p4-bottleneck</code> joins two switches with a 100 Mbps link. The time in the queue that the P4 program measures accounts for the whole queueing delay, and a priority flow waits at most for the frame on the wire. <a href="https://github.com/RoboNets-Dresden/p4sim/blob/v3.0.0/doc/mininet-queues.md"><code>doc/mininet-queues.md</code></a> shows, with measurements, where packets wait when BMv2 runs in Mininet.</li>
+            <li><strong>Code structure:</strong> <code>P4ProgramCore</code> holds the BMv2 program (loading, flow tables, the CLI, the clock), <code>P4SwitchCore</code> the switch, and <code>P4QueuedCore</code> the output queues that V1model and PSA had twice; the flow-table loader is split by stage. Examples and benchmarks give the same results bit for bit.</li>
+            <li><strong>Examples and tests:</strong> 43 examples (2.4: 42), plus <code>p4-multithread</code> with Unison and <code>p4-mpi</code> with MPI. 24 test suites with 387 cases (2.4: 374); with Unison 25 suites and 408 cases, with MPI 25 suites and 399 cases.</li>
+            <li><strong>Fixes:</strong> under Unison, a direct meter of a program that another system loaded, and the bucket that <code>set_node_rate</code> changes from another system, counted from that system's time; a topology file with more switches and hosts than an <code>int</code> holds, or a fat tree with a huge number of pods, wrote out of bounds and now stops with a message; <code>set_pkg_config_env.sh</code> no longer writes a <code>boost_system.pc</code> that P4sim does not need.</li>
+            <li><strong>Changed behaviour:</strong> the attributes <code>ChannelType</code> and <code>EnableTracing</code>, which had no effect, are gone: a script that sets one stops, so remove the line. The meter-array forms of <code>P4Controller::SetMeterRates()</code>, <code>GetMeterRates()</code> and <code>ResetMeterRates()</code> no longer compile; use <code>MeterSetRates()</code>, <code>MeterGetRates()</code> and <code>MeterResetRates()</code>. The unused conversions of <code>format-utils.h</code>, such as <code>IntToStr</code>, and <code>HandleEgressPipeline()</code> are removed. The logs of program and flow-table loading moved to the log component <code>P4ProgramCore</code>, those of the output queues to <code>P4QueuedCore</code>. A fat tree takes an even number of pods from 2 to 1420.</li>
+          </ul>
+          <p class="release-links"><a href="https://github.com/RoboNets-Dresden/p4sim/releases/tag/v3.0.0">Release v3.0.0</a> · <a href="https://github.com/RoboNets-Dresden/p4sim/compare/v2.4.0...v3.0.0">Changes since v2.4.0</a></p>
+        </article>
+      </li>
+
       <li class="release planned" id="later">
         <span class="release-dot" aria-hidden="true"></span>
         <article class="release-card">
@@ -220,7 +243,7 @@
           </div>
           <h2>Closing the gaps</h2>
           <ul>
-            <li><strong>Parallel runs:</strong> Unison's hybrid simulator (<code>--enable-mtp</code> with <code>--enable-mpi</code>) once Unison fixes its bugs (<a href="https://github.com/NASA-NJU/UNISON-for-ns-3/issues/14">UNISON-for-ns-3#14</a>); BMv2's meters and queues on the switch's clock when an event of another system changes the switch; MPI partitions that weigh the traffic, not only the number of switches.</li>
+            <li><strong>Parallel runs:</strong> Unison's hybrid simulator (<code>--enable-mtp</code> with <code>--enable-mpi</code>) once Unison fixes its bugs (<a href="https://github.com/NASA-NJU/UNISON-for-ns-3/issues/14">UNISON-for-ns-3#14</a>, with fixes proposed in <a href="https://github.com/NASA-NJU/UNISON-for-ns-3/pull/15">#15</a>); MPI runs that repeat exactly under congestion; MPI partitions that weigh the traffic, not only the number of switches.</li>
             <li><strong>Queue schedulers:</strong> the scheduling transactions of the PIFO paper when a shaped packet leaves.</li>
             <li><strong>Speed:</strong> fewer allocations per packet, as the time per hop grows with the network, and the few flow-table commands left that only the Python CLI runs (such as <code>swap_configs</code> and <code>port_add</code>), when a flow table needs them.</li>
             <li><strong>BMv2:</strong> fixes for upstream (the log macros, the meter clock, the field fast path, spdlog with C++20, <code>psa_switch_CLI</code>, action profiles), and finding BMv2 through CMake.</li>
@@ -268,6 +291,6 @@
   </div>
 </footer>
 
-<script src="../assets/main.js?v=20261217c" defer></script>
+<script src="../assets/main.js?v=20261218" defer></script>
 </body>
 </html>
